@@ -50,12 +50,12 @@ try {
         page.on('pageerror', error => errors.push(error.message));
         await page.goto(`${base}/library`, { waitUntil: 'domcontentloaded' });
         await page.locator('.book-list').waitFor();
-        await page.getByRole('button', { name: /^테마 · / }).click();
+        await page.getByRole('button', { name: /^테마: / }).click();
         const picker = page.getByRole('group', { name: '테마' });
         const labels = await picker.getByRole('button').evaluateAll(list => list.map(b => b.getAttribute('aria-label')));
         assert.deepEqual(labels.slice(21), ['마더 테마', '탐구 테마', '특이점 테마', '정수 테마', '고대 회로 테마', '궤도 테마']);
         await picker.getByRole('button', { name: `${family.name} 테마` }).click();
-        assert.equal(await page.getByRole('button', { name: /^테마 · / }).getAttribute('aria-label'), `테마 · ${family.name}`);
+        assert.equal(await page.getByRole('button', { name: /^테마: / }).getAttribute('aria-label'), `테마: ${family.name}`);
         assert.equal(await page.evaluate(() => localStorage.getItem('orbis-palette')), id);
         await page.reload({ waitUntil: 'domcontentloaded' });
         await page.locator('.book-list').waitFor();
@@ -82,7 +82,7 @@ try {
         const shot = async name => { assert.ok(await overflow(page) <= 0, `${name} ${tag}: no sideways scroll`); await page.screenshot({ path: `${output}/${id}-${name}-${mode}-${width}.png` }); };
 
         await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-        await page.getByRole('button', { name: /^테마 · / }).waitFor();
+        await page.getByRole('button', { name: /^테마: / }).waitFor();
         assert.notEqual(await page.locator('header').first().evaluate(el => getComputedStyle(el, '::after').backgroundImage), 'none', `${tag}: line under the home header`);
         await shot('home');
 
@@ -114,7 +114,7 @@ try {
         assert.equal(rows, 1, `${tag}: header on one row`);
         await shot('library');
 
-        const trigger = page.getByRole('button', { name: /^테마 · / });
+        const trigger = page.getByRole('button', { name: /^테마: / });
         await trigger.click();
         await page.locator('.palette-popover').waitFor();
         const pressed = page.getByRole('group', { name: '테마' }).getByRole('button', { name: `${family.name} 테마` });

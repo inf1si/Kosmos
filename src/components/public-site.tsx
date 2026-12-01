@@ -95,11 +95,11 @@ function BookEntry({pub:p,number,downloads,onOpen}:{pub:Publication;number?:stri
 
 /** Home below the title: the facts line (Korean only; English puts the count in the library link), the links, then the latest work with its date. Nothing about the shelf shows when it is empty or unreadable. */
 export function HomeShelf({initial,localPreview,introClassName,title,linkClassNames}:{initial:Publication[];localPreview:boolean;introClassName:string;title:ReactNode;linkClassNames:{row:string;primary:string;quiet:string}}){
-  const {data,loading,downloads}=usePublicData(initial,localPreview),{t,number}=useTranslator();
+  const {data,loading,downloads}=usePublicData(initial,localPreview),{t}=useTranslator();
   const latest=loading||!data.length?null:data.reduce((a,b)=>new Date(b.publishedAt).getTime()>new Date(a.publishedAt).getTime()?b:a);
 
   return <>
-    <section className={introClassName} aria-labelledby="home-title">{title}{latest&&<p className="home-count">{t('library.title')} <strong>{number(data.length)}</strong></p>}<div className={linkClassNames.row}><Link className={linkClassNames.primary} href="/library">{t('home.browse')} <span aria-hidden="true">↗</span></Link><Link className={linkClassNames.quiet} href="/studio">{t('home.studio')} <span aria-hidden="true">→</span></Link></div></section>
+    <section className={introClassName} aria-labelledby="home-title">{title}{latest&&<p className="home-count">{t('home.count',{count:data.length})}</p>}<div className={linkClassNames.row}><Link className={linkClassNames.primary} href="/library">{t('home.browse')} <span aria-hidden="true">↗</span></Link><Link className={linkClassNames.quiet} href="/studio">{t('home.studio')} <span aria-hidden="true">→</span></Link></div></section>
     {latest&&<section className="home-recent" aria-labelledby="home-recent-title"><h2 id="home-recent-title">{t('home.recent')}</h2><div className="book-list"><BookEntry pub={latest} downloads={downloads}/></div></section>}
   </>;
 }

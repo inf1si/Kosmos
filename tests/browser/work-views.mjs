@@ -160,7 +160,7 @@ if(response.ok)break;}catch{}
 
   page.on('request',request=>{if(request.url().includes('/api/views')||request.url().includes('record_work_view'))sent.push(new URL(request.url()).pathname);});
   await page.goto(reading,{waitUntil:'networkidle'});
-  assert.equal(await page.title(),`${published.title} · Orbis Tertius`);
+  assert.equal(await page.title(),`${published.title} | Orbis Tertius`);
   await until(()=>recorded.length===before+1,'first opening is recorded');
   assert.equal(recorded[before],published.id);
   await page.reload({waitUntil:'networkidle'});await page.goto(`${base}/library`,{waitUntil:'networkidle'});

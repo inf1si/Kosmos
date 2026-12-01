@@ -39,7 +39,7 @@ try {
             page.on('pageerror', error => errors.push(error.message));
             await page.goto(`${base}/library`, { waitUntil: 'domcontentloaded' });
             await page.locator('.book-list').waitFor();
-            const trigger = page.getByRole('button', { name: /^테마 · / });
+            const trigger = page.getByRole('button', { name: /^테마: / });
             seen.trigger.set(palette, await trigger.evaluate(look));
             await trigger.click();
             const picker = page.getByRole('group', { name: '테마' });

@@ -39,12 +39,12 @@ try {
         page.on('pageerror', error => errors.push(error.message));
         await page.goto(`${base}/library`, { waitUntil: 'domcontentloaded' });
         await page.locator('.book-list').waitFor();
-        await page.getByRole('button', { name: /^테마 · / }).click();
+        await page.getByRole('button', { name: /^테마: / }).click();
         const picker = page.getByRole('group', { name: '테마' });
         const labels = await picker.getByRole('button').evaluateAll(list => list.map(b => b.getAttribute('aria-label')));
         assert.deepEqual(labels.slice(17, 20), ['황금함대 테마', '두 태양 테마', '제국 테마']);
         await picker.getByRole('button', { name: `${names[palette]} 테마` }).click();
-        assert.equal(await page.getByRole('button', { name: /^테마 · / }).getAttribute('aria-label'), `테마 · ${names[palette]}`);
+        assert.equal(await page.getByRole('button', { name: /^테마: / }).getAttribute('aria-label'), `테마: ${names[palette]}`);
         assert.equal(await page.evaluate(() => localStorage.getItem('orbis-palette')), palette);
         await page.reload({ waitUntil: 'domcontentloaded' });
         await page.locator('.book-list').waitFor();
@@ -71,7 +71,7 @@ try {
         const shot = async name => { assert.ok(await overflow(page) <= 0, `${palette} ${name} ${mode} ${width}: no sideways scroll`); await page.screenshot({ path: `${output}/${palette}-${name}-${mode}-${width}.png` }); };
 
         await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-        await page.getByRole('button', { name: /^테마 · / }).waitFor();
+        await page.getByRole('button', { name: /^테마: / }).waitFor();
         assert.notEqual(await page.locator('header').first().evaluate(el => getComputedStyle(el, '::after').content), 'none', 'band under the home header');
         await shot('home');
 
@@ -81,7 +81,7 @@ try {
         assert.match(await pseudo(page, '.public-header', '::after', 'backgroundImage'), /data:image\/svg|linear-gradient/, 'dunes or wall panel under the header');
         assert.equal(await style(page, '.book-cover svg', 'display'), 'none');
         assert.equal(await style(page, '.book-read', 'backgroundColor'), action[palette][mode], 'main button colour');
-        const trigger = page.getByRole('button', { name: /^테마 · / });
+        const trigger = page.getByRole('button', { name: /^테마: / });
         assert.notEqual(await trigger.evaluate(el => getComputedStyle(el).borderRadius), '8px', 'header theme button takes the family shape');
 
         if (palette === 'tatooine') {

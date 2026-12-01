@@ -65,7 +65,7 @@ const computedSize = () => body().evaluate(el => parseFloat(getComputedStyle(el)
 
 try {
     await page.goto(`${base}/library`, { waitUntil: 'domcontentloaded' });
-    await page.getByText('기기 내 미리보기 · 예시 작품을 포함합니다', { exact: true }).waitFor();
+    await page.getByText('예시 작품을 포함한 기기 내 미리보기', { exact: true }).waitFor();
     await page.locator('.book-list').waitFor();
     const data = seedWorkspace();
     const work = data.works.find(work => work.activePublicationId);

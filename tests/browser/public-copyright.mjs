@@ -66,7 +66,7 @@ try {
     const page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(`${base}/library`, { waitUntil: 'networkidle' });
-    await page.getByText('기기 내 미리보기 · 예시 작품을 포함합니다', { exact: true }).waitFor();
+    await page.getByText('예시 작품을 포함한 기기 내 미리보기', { exact: true }).waitFor();
 
     await savePreview(page, { ...data, authorProfile: { name: '', bio: '' } });
     await page.reload({ waitUntil: 'networkidle' });
