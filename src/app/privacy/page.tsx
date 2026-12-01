@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ThemeControls } from '@/components/theme-toggle';
+import { PublicHeader } from '@/components/public-site';
 import { pageMetadata } from '@/lib/site-metadata';
 import styles from '../public-info.module.css';
 
@@ -13,17 +13,7 @@ export const metadata: Metadata = pageMetadata({
 export default function PrivacyPage() {
   return (
     <div className={`public-site ${styles.page}`}>
-      <header className={styles.header}>
-        <Link className={styles.brand} href="/" aria-label="Orbis Tertius 홈">
-          <span className={styles.brandMark} aria-hidden="true">◌</span>
-          Orbis Tertius
-        </Link>
-        <nav aria-label="주 메뉴">
-          <Link href="/library">서재</Link>
-          <Link href="/studio">집필실</Link>
-          <ThemeControls />
-        </nav>
-      </header>
+      <PublicHeader />
 
       <main className={styles.document}>
         <h1>개인정보 및<br className={styles.mobileBreak} /> 데이터 이용 안내</h1>

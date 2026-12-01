@@ -72,10 +72,27 @@ function LibraryReturnLink({workId,children,className}:{workId:string;children:R
   }}>{children}</Link>;
 }
 
-function PublicHeader({children,reading=false}:{children?:ReactNode;reading?:boolean}){return <header className="public-header"><Link href="/" className="public-brand" aria-label="Orbis Tertius 홈"><span className="public-brand-mark" aria-hidden="true">◌</span>Orbis Tertius</Link><nav>{!reading&&<Link href="/library">서재</Link>}{children}{!reading&&<Link className="studio-link" href="/studio">집필실</Link>}<ThemeControls/></nav></header>;}
+/** The one header of every public page (home, about, privacy, library, reader, settings). */
+export function PublicHeader({children,reading=false}:{children?:ReactNode;reading?:boolean}){return <header className="public-header"><Link href="/" className="public-brand" aria-label="Orbis Tertius 홈"><span className="public-brand-mark" aria-hidden="true">◌</span>Orbis Tertius</Link><nav aria-label="주 메뉴">{!reading&&<Link href="/library">서재</Link>}{children}{!reading&&<Link className="studio-link" href="/studio">집필실</Link>}<ThemeControls/></nav></header>;}
 
 /** A typographic cover: works have no cover art, so the title is set on the brand colour under the ◌ orbit. */
-function BookCover({pub,onOpen}:{pub:Publication;onOpen:()=>void}){return <Link className="book-cover" href={`/read/${pub.workId}`} onNavigate={onOpen} tabIndex={-1} aria-hidden="true"><svg width="170" height="170" viewBox="0 0 170 170"><circle cx="85" cy="85" r="70" fill="none" stroke="currentColor" strokeWidth="1.4" strokeDasharray="1.5 7" strokeLinecap="round"/><circle cx="85" cy="85" r="44" fill="none" stroke="currentColor" strokeOpacity=".5"/></svg><span className="book-cover-series">ORBIS TERTIUS</span><span><strong>{pub.title}</strong><small>소설</small></span></Link>;}
+function BookCover({pub,onOpen}:{pub:Publication;onOpen?:()=>void}){return <Link className="book-cover" href={`/read/${pub.workId}`} onNavigate={onOpen} tabIndex={-1} aria-hidden="true"><svg width="170" height="170" viewBox="0 0 170 170"><circle cx="85" cy="85" r="70" fill="none" stroke="currentColor" strokeWidth="1.4" strokeDasharray="1.5 7" strokeLinecap="round"/><circle cx="85" cy="85" r="44" fill="none" stroke="currentColor" strokeOpacity=".5"/></svg><span className="book-cover-series">ORBIS TERTIUS</span><span><strong>{pub.title}</strong><small>소설</small></span></Link>;}
+
+/** One work on a shelf: cover, title and actions, and the first paragraph. number is the library position, left out on the home page. */
+function BookEntry({pub:p,number,downloads,onOpen}:{pub:Publication;number?:string;downloads:BookDownload[];onOpen?:()=>void}){
+  return <article className="book-entry" id={`library-work-${p.workId}`}><BookCover pub={p} onOpen={onOpen}/><div className="book-info"><span className="book-category">{number&&<><span className="book-no">{number}</span><span className="book-dot"> · </span></>}<span className="book-kind">소설</span></span><Link href={`/read/${p.workId}`} onNavigate={onOpen}><h2>{p.title}</h2></Link><p className="book-subtitle">{p.subtitle}</p><p className="book-description">{p.description}</p><div className="book-actions"><Link className="book-read" href={`/read/${p.workId}`} onNavigate={onOpen}>작품 읽기<span aria-hidden="true">→</span></Link>{p.wiki.length>0&&<Link className="book-wiki" href={`/wiki/${p.workId}`}>설정집</Link>}<BookDownloadMenu files={downloads.filter(file=>file.work_id===p.workId)}/><span>{new Date(p.publishedAt).toLocaleDateString('ko-KR')}</span></div></div><div className="book-excerpt"><span>본문 미리보기</span><p>{plainText(p.scenes[0].content).split('\n\n').find(text=>text.trim())?.replace(/\s+/g,' ').trim()}</p></div></article>;
+}
+
+/** Home below the title: a line of shelf facts, the links, then the most recently published work. Nothing is shown for an empty or unreadable shelf. */
+export function HomeShelf({initial,localPreview,introClassName,title,actions}:{initial:Publication[];localPreview:boolean;introClassName:string;title:ReactNode;actions:ReactNode}){
+  const {data,loading,downloads}=usePublicData(initial,localPreview);
+  const latest=loading||!data.length?null:data.reduce((a,b)=>new Date(b.publishedAt).getTime()>new Date(a.publishedAt).getTime()?b:a);
+
+  return <>
+    <section className={introClassName} aria-labelledby="home-title">{title}{latest&&<p className="home-facts">수록 작품 {data.length}편 · 마지막 공개 {new Date(latest.publishedAt).toLocaleDateString('ko-KR')}</p>}{actions}</section>
+    {latest&&<section className="home-recent" aria-labelledby="home-recent-title"><h2 id="home-recent-title">최근 공개</h2><div className="book-list"><BookEntry pub={latest} downloads={downloads}/></div></section>}
+  </>;
+}
 
 export function Library({initial,localPreview,error,author:initialAuthor}:{initial:Publication[];localPreview:boolean;error?:string;author?:string}){
   const {data,loading,author,downloads}=usePublicData(initial,localPreview,initialAuthor);
@@ -122,7 +139,7 @@ export function Library({initial,localPreview,error,author:initialAuthor}:{initi
     {!error&&<div className="library-sort"><label>정렬<Select aria-label="서재 정렬" value={sort} onChange={value=>{const next=librarySort(value);setSort(next);
 
 try{localStorage.setItem(LIBRARY_SORT_KEY,next);}catch{}}}>{Object.entries(librarySorts).map(([key,label])=><option key={key} value={key}>{label}</option>)}</Select></label></div>}
-    {loading?<p className="muted">서재를 여는 중입니다.</p>:data.length?<div className="book-list">{ordered.map((p,i)=><article className="book-entry" key={p.id} id={`library-work-${p.workId}`}><BookCover pub={p} onOpen={()=>rememberLocation(p.workId)}/><div className="book-info"><span className="book-category"><span className="book-no">{String(i+1).padStart(2,'0')}</span><span className="book-dot"> · </span><span className="book-kind">소설</span></span><Link href={`/read/${p.workId}`} onNavigate={()=>rememberLocation(p.workId)}><h2>{p.title}</h2></Link><p className="book-subtitle">{p.subtitle}</p><p className="book-description">{p.description}</p><div className="book-actions"><Link className="book-read" href={`/read/${p.workId}`} onNavigate={()=>rememberLocation(p.workId)}>작품 읽기<span aria-hidden="true">→</span></Link>{p.wiki.length>0&&<Link className="book-wiki" href={`/wiki/${p.workId}`}>설정집</Link>}<BookDownloadMenu files={downloads.filter(file=>file.work_id===p.workId)}/><span>{new Date(p.publishedAt).toLocaleDateString('ko-KR')}</span></div></div><div className="book-excerpt"><span>본문 미리보기</span><p>{plainText(p.scenes[0].content).split('\n\n').find(text=>text.trim())?.replace(/\s+/g,' ').trim()}</p></div></article>)}</div>:!error&&<div className="empty-library"><h2>공개한 작품이 없습니다.</h2></div>}
+    {loading?<p className="muted">서재를 여는 중입니다.</p>:data.length?<div className="book-list">{ordered.map((p,i)=><BookEntry key={p.id} pub={p} number={String(i+1).padStart(2,'0')} downloads={downloads} onOpen={()=>rememberLocation(p.workId)}/>)}</div>:!error&&<div className="empty-library"><h2>공개한 작품이 없습니다.</h2></div>}
     <footer className="public-footer"><span>Orbis Tertius</span>{!loading&&author&&<span>{copyrightNotice(author,data.map(p=>p.publishedAt))}</span>}</footer></main></div>;
 }
 
