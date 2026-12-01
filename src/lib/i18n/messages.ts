@@ -16,6 +16,7 @@ export const ko={
   'theme.toDark':'다크 모드로 전환',
   'language.label':'언어',
   'home.browse':'서재 둘러보기',
+  'home.browseAll':'서재 둘러보기',
   'home.studio':'작가 집필실',
   'home.facts':'수록 작품 {count}편 · 마지막 공개 {date}',
   'home.recent':'최근 공개',
@@ -26,6 +27,7 @@ export const ko={
   'book.wiki':'설정집',
   'book.excerpt':'본문 미리보기',
   'book.download':'다운로드',
+  'book.published':'{date}',
   'library.meta':'서재',
   'library.title':'수록 작품',
   'library.count':'{count}편',
@@ -109,8 +111,10 @@ export const en:Record<MessageKey,string>={
   'theme.toDark':'Switch to dark mode',
   'language.label':'Language',
   'home.browse':'Browse the library',
+  'home.browseAll':'Browse all {count} works',
   'home.studio':'Writing studio',
-  'home.facts':'{count} works, last published {date}',
+  // English home shows no facts line: the count is in the library link and the date sits on the recent work.
+  'home.facts':'',
   'home.recent':'Recently published',
   'footer.about':'About',
   'footer.home':'Home',
@@ -119,9 +123,10 @@ export const en:Record<MessageKey,string>={
   'book.wiki':'Lore',
   'book.excerpt':'Opening',
   'book.download':'Download',
+  'book.published':'Published {date}',
   'library.meta':'Library',
   'library.title':'Works',
-  'library.count':'{count} works',
+  'library.count':'{count}',
   'library.last':'Last published {date}',
   'library.preview':'Local preview with sample works',
   'library.sort':'Sort',
@@ -186,7 +191,7 @@ export const en:Record<MessageKey,string>={
 };
 
 /** English wording when `count` is exactly 1, for the keys whose general form is plural. */
-export const enSingular:Partial<Record<MessageKey,string>>={'home.facts':'1 work, last published {date}','library.count':'1 work','wiki.count':'1 entry'};
+export const enSingular:Partial<Record<MessageKey,string>>={'wiki.count':'1 entry'};
 
 /** Colour family names in English; Korean names stay with the options in theme-toggle. */
 export const paletteNamesEn={violet:'Violet',cassette:'Cassette',cyber:'Cyber',ink:'Ink',columbia:'Columbia',nasapunk:'NASApunk',diesel:'Diesel',noir:'Noir',forerunner:'Ruins',spartan:'117',redbook:'Red Book',silmaril:'Earendel',babel:'Babel',infinity:'Infinite',hitchhiker:'Hitchhiker',tron:'Grid',matrix:'Matrix',protoss:'Armada',tatooine:'Twin Suns',empire:'Empire',odyssey:'Odyssey',nostromo:'Mother',inquiry:'Inquiry',singularity:'Singularity',essence:'Essence',relic:'Relic',orbit:'Orbit'} as const;

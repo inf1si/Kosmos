@@ -60,7 +60,8 @@ try {
         await page.reload({ waitUntil: 'networkidle' });
         await page.getByRole('heading', { name: 'Works' }).waitFor();
         assert.match(await page.locator('.library-heading small').textContent(), /^Last published [A-Z][a-z]{2} \d{1,2}, \d{4}$/);
-        assert.equal(await page.locator('.library-heading span').textContent(), '1 work');
+        assert.equal(await page.locator('.library-heading span').textContent(), '1', 'the count beside Works is a bare number');
+        assert.match(await page.locator('.book-actions > span').first().textContent(), /^Published [A-Z][a-z]{2} \d{1,2}, \d{4}$/);
         assert.equal(await page.title(), 'Library | Orbis Tertius');
         assert.doesNotMatch(await page.locator('body').innerText(), /·/, 'no middle dots in English text');
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${width}: library has no horizontal scroll`);

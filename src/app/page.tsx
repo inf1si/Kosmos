@@ -29,12 +29,7 @@ export default async function Home() {
           localPreview={localPreview}
           introClassName={styles.intro}
           title={<h1 id="home-title">Orbis Tertius</h1>}
-          actions={
-            <div className={styles.actions}>
-              <Link className={styles.primaryLink} href="/library">{t('home.browse')} <span aria-hidden="true">↗</span></Link>
-              <Link className={styles.quietLink} href="/studio">{t('home.studio')} <span aria-hidden="true">→</span></Link>
-            </div>
-          }
+          linkClassNames={{ row: styles.actions, primary: styles.primaryLink, quiet: styles.quietLink }}
         />
       </main>
 
