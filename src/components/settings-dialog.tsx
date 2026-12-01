@@ -16,6 +16,8 @@ import { checkpointIntervals, lineHeights, manuscriptLayoutStyle, manuscriptWidt
 import { defaultEditorPreferences, fontSizes, manuscriptFonts } from '@/lib/editor-preferences';
 import { countMetrics } from '@/lib/text-statistics';
 import { Select } from './select';
+import { useLocaleChoice } from './locale-provider';
+import { LOCALES, localeNames, type Locale } from '@/lib/i18n';
 import { exportAgentData,importAgentData } from './writing-agent';
 
 export type SettingsSection='display'|'manuscript'|'tools'|'notes'|'ai'|'data'|'keys'|'profile';
@@ -59,11 +61,12 @@ function PaletteChoice({value,onChange}:{value:SitePalette;onChange:(value:SiteP
 const onOff=[[true,'켬'],[false,'끔']] as const;
 
 function DisplaySection(){
-  const [palette,setPalette]=useSitePalette();const [mode,setMode]=useThemeMode();
+  const [palette,setPalette]=useSitePalette();const [mode,setMode]=useThemeMode();const [locale,setLocale]=useLocaleChoice();
 
-  return <><Head onReset={()=>{setPalette('violet');setMode('system');}}/>
+  return <><Head onReset={()=>{setPalette('violet');setMode('system');setLocale('ko');}}/>
     <Row label="색 계열" wide><PaletteChoice value={palette} onChange={setPalette}/></Row>
     <Row label="밝기"><Choice<ThemeMode> label="밝기" value={mode} options={[['system','기기 설정'],['light','라이트'],['dark','다크']]} onChange={setMode}/></Row>
+    <Row label="언어"><Choice<Locale> label="언어" value={locale} options={LOCALES.map(id=>[id,localeNames[id]] as const)} onChange={setLocale}/></Row>
   </>;
 }
 

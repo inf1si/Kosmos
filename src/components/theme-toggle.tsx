@@ -3,10 +3,16 @@
 import { useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Binary, CassetteTape, CircleDashed, CircuitBoard, Clapperboard, Cpu, Crosshair, Diamond, Disc3, Feather, Flame, Flower2, Fuel, Gem, Hexagon, Infinity as InfinityIcon, Landmark, Moon, Orbit, Radar, RectangleVertical, Rocket, ScanEye, Scroll, SquareTerminal, Sun, Sunset, ThumbsUp } from 'lucide-react';
 import { Popover } from './primitives';
+import { LOCALES, localeNames, type Locale } from '@/lib/i18n';
+import { paletteNamesEn } from '@/lib/i18n/messages';
+import { useLocaleChoice, useTranslator } from './locale-provider';
 import { PALETTE_KEY, THEME_KEY, preferredPalette, preferredTheme, type SitePalette, type SiteTheme } from '@/lib/theme';
 
 /** Names and buttons of the colour families, in picker order. */
 export const paletteOptions:{id:SitePalette;name:string}[]=[{id:'violet',name:'보라'},{id:'cassette',name:'카세트'},{id:'cyber',name:'사이버'},{id:'ink',name:'잉크'},{id:'columbia',name:'컬럼비아'},{id:'nasapunk',name:'나사펑크'},{id:'diesel',name:'디젤'},{id:'noir',name:'누아르'},{id:'forerunner',name:'선조 유적'},{id:'spartan',name:'117'},{id:'redbook',name:'붉은 책'},{id:'silmaril',name:'에아렌델'},{id:'babel',name:'바벨'},{id:'infinity',name:'무한'},{id:'hitchhiker',name:'히치하이커'},{id:'tron',name:'그리드'},{id:'matrix',name:'매트릭스'},{id:'protoss',name:'황금함대'},{id:'tatooine',name:'두 태양'},{id:'empire',name:'제국'},{id:'odyssey',name:'오디세이'},{id:'nostromo',name:'마더'},{id:'inquiry',name:'탐구'},{id:'singularity',name:'특이점'},{id:'essence',name:'정수'},{id:'relic',name:'고대 회로'},{id:'orbit',name:'궤도'}];
+
+/** A colour family's name in the given language. */
+export function paletteName(id:SitePalette,locale:Locale){return locale==='en'?paletteNamesEn[id]:paletteOptions.find(p=>p.id===id)?.name??id;}
 
 /** One icon per colour family: header picker, settings 색 계열 cards. */
 export const paletteIcons:Record<SitePalette,ReactNode>={violet:<span className="palette-swatch" aria-hidden="true"/>,cassette:<CassetteTape size={15}/>,cyber:<Cpu size={15}/>,ink:<Feather size={15}/>,columbia:<Landmark size={15}/>,nasapunk:<Rocket size={15}/>,diesel:<Fuel size={15}/>,noir:<Clapperboard size={15}/>,forerunner:<Orbit size={15}/>,spartan:<Crosshair size={15}/>,redbook:<Scroll size={15}/>,silmaril:<Gem size={15}/>,babel:<Hexagon size={15}/>,infinity:<InfinityIcon size={15}/>,hitchhiker:<ThumbsUp size={15}/>,tron:<Disc3 size={15}/>,matrix:<Binary size={15}/>,protoss:<Diamond size={15}/>,tatooine:<Sunset size={15}/>,empire:<Radar size={15}/>,odyssey:<RectangleVertical size={15}/>,nostromo:<SquareTerminal size={15}/>,inquiry:<ScanEye size={15}/>,singularity:<Flower2 size={15}/>,essence:<Flame size={15}/>,relic:<CircuitBoard size={15}/>,orbit:<CircleDashed size={15}/>};
@@ -75,20 +81,25 @@ export function useSitePalette():[SitePalette,(palette:SitePalette)=>void]{
 
 /** Light/dark switch alone; the studio sidebars use it and leave the colour family to Settings. */
 export function ThemeToggle(){
-  const [theme,setTheme]=useSiteTheme();
-  const label=theme==='dark'?'라이트 모드로 전환':'다크 모드로 전환';
+  const [theme,setTheme]=useSiteTheme(),{t}=useTranslator();
+  const label=t(theme==='dark'?'theme.toLight':'theme.toDark');
 
   return <button type="button" className="theme-toggle" aria-label={label} title={label} onClick={()=>setTheme(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={16}/>:<Moon size={16}/>}</button>;
 }
 
-/** Colour family picker for the public header: one button showing the current family, the list in a popover. */
+/** Language and colour family picker for the public header: one button showing the current family, both lists in a popover. */
 export function ThemeControls(){
-  const [palette,setPalette]=useSitePalette();const [open,setOpen]=useState(false);
-  const current=paletteOptions.find(p=>p.id===palette)??paletteOptions[0];
+  const [palette,setPalette]=useSitePalette();const [open,setOpen]=useState(false);const [chosen,choose]=useLocaleChoice();const {locale,t}=useTranslator();
+  const current=t('theme.trigger',{name:paletteName(palette,locale)});
 
-  return <div className="theme-controls"><Popover open={open} onOpenChange={setOpen} align="end" width={260} title="테마" className="palette-popover" trigger={<button type="button" className="theme-toggle palette-trigger" aria-label={`테마 · ${current.name}`} title={`테마 · ${current.name}`}>{paletteIcons[current.id]}</button>}>
-    <div className="palette-picker" role="group" aria-label="테마">
-      {paletteOptions.map(({id,name})=><button type="button" key={id} aria-pressed={palette===id} aria-label={`${name} 테마`} onClick={()=>setPalette(id)}>{paletteIcons[id]}<span>{name}</span></button>)}
+  return <div className="theme-controls"><Popover open={open} onOpenChange={setOpen} align="end" width={260} title={t('display.title')} className="palette-popover" trigger={<button type="button" className="theme-toggle palette-trigger" aria-label={current} title={current}>{paletteIcons[palette]}</button>}>
+    <div className="palette-picker language-picker" role="group" aria-label={t('language.label')}>
+      {LOCALES.map(id=><button type="button" key={id} lang={id} aria-pressed={chosen===id} onClick={()=>choose(id)}>{localeNames[id]}</button>)}
+    </div>
+    <div className="palette-picker" role="group" aria-label={t('theme.title')}>
+      {paletteOptions.map(({id})=>{const name=paletteName(id,locale);
+
+        return <button type="button" key={id} aria-pressed={palette===id} aria-label={t('theme.option',{name})} onClick={()=>setPalette(id)}>{paletteIcons[id]}<span>{name}</span></button>;})}
     </div>
   </Popover><ThemeToggle/></div>;
 }

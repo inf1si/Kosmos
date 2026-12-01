@@ -1,5 +1,13 @@
 # 구현 검증
 
+## 2026-12-01 — 공개 화면 영어 전환
+
+- 기준 main `0b36c76`. 사용자가 범위 카드에서 **공개 화면부터** 선택.
+- 단위 검사 [`tests/i18n.test.ts`](tests/i18n.test.ts): 알 수 없는 값은 한국어, 두 언어 모든 키가 빈 문자열·남은 `{자리}` 없이 채워짐, 영어 단수·복수, 한국어 날짜가 `toLocaleDateString('ko-KR')`와 같음, 영어 메타데이터 설명·`og:locale en_US`. 전체 단위 검사 370개 통과(처음엔 공급자 없이 그리는 `RichReader` 검사 2개가 실패해 공급자 밖 기본값을 한국어로 바꿈). 타입 검사 통과.
+- 새 브라우저 검사 [`locale-switch.mjs`](tests/browser/locale-switch.mjs)(기기 내 미리보기, 1280·360px) 통과: 기본 `lang=ko`·한국어 날짜 형식 그대로, 헤더 **화면** 팝오버 맨 위 언어 줄이 스크롤 없이 보임, **English** → 제목 **Works**·`lang=en`·쿠키 `orbis-locale=en`·팝오버 유지·영어 계열 이름 잘림 없음, 새로고침 뒤 서버 렌더도 영어(`Last published Dec 1, 2026`, `1 work`, 탭 제목 `Library · …`), 독서 읽기 설정·글꼴 이름·끝 문구, 설정집, 데이터 이용 안내 영어판과 `og:locale`, 집필실은 `lang=ko`, 설정 › 화면 › 언어가 English 선택을 보이고 **한국어** → 쿠키 `ko`, 서재가 한국어로 돌아옴, 페이지 오류 0. 기존 `palette-picker-shapes.mjs`·`home-shelf.mjs` 통과.
+- 쉰네 조합: 영어 헤더 팝오버 360·1280px와 한국어 360px를 찍어 비교(처음엔 `Ancient Circuit` 등 긴 영어 이름이 260px 격자를 밀어내고 언어 줄이 팝오버 스크롤 아래에 있어, 이름을 줄이고 언어 줄을 맨 위로 옮김). 영어로 홈·서재·독서·설정집·자기소개·데이터 이용 안내 × 54조합 × 360·1280px(648쪽) 가로 넘침 0. 360px 설정집 헤더가 두 줄인 것은 한국어도 같음(기존).
+- 미확인: Supabase 공개 데이터로 그리는 운영 화면, 실제 휴대폰·Safari, CI, 데이터 이용 안내 영어판의 작가 검토.
+
 ## 2026-12-01 — 디자인 스킬 Impeccable·Hallmark 설치
 
 - 기준 main `44fcdb9`. Impeccable `d0a9235405a0e7878f6dc674679806d580fd5d8e`의 `.agents/skills/impeccable`(Markdown 51개)과 Hallmark `04977e15f3dfd6ee4b74c887dac3eb52665d6c92`의 `skills/hallmark`(Markdown 101개), 라이선스·NOTICE를 복사하고 파일마다 SHA-256을 [.agents/upstream.json](.agents/upstream.json)에 적었다. 실행 파일·이미지·에이전트 설정이 없는지 확인했다.

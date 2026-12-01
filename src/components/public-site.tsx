@@ -1,7 +1,5 @@
 'use client';
 
-import { documentTitle } from '@/lib/model';
-
 import { z } from 'zod';
 import { useEffect, useState, type ReactNode, useRef } from 'react';
 import Link from 'next/link';
@@ -12,9 +10,12 @@ import { seedWorkspace } from '@/lib/seed';
 import { paragraphStyle,cellSpan,tableColumns,inlineFontSize,listStyleType } from '@/lib/manuscript-format';
 import { THEME_KEY, preferredPalette } from '@/lib/theme';
 import { Popover, type PopoverAnchor } from './primitives';
-import { ThemeControls, paletteOptions, useSitePalette, useSiteTheme } from './theme-toggle';
+import { ThemeControls, paletteName, paletteOptions, useSitePalette, useSiteTheme } from './theme-toggle';
+import { useTranslator } from './locale-provider';
+import { fontNamesEn } from '@/lib/i18n/messages';
+import type { Translator } from '@/lib/i18n';
 import { manuscriptFonts, fontSizes, validFontSize } from '@/lib/editor-preferences';
-import { LIBRARY_SORT_KEY, librarySort, librarySorts, previewPublications, sortPublications, type LibrarySort } from '@/lib/library-order';
+import { LIBRARY_SORT_KEY, librarySort, librarySorts as librarySortLabels, previewPublications, sortPublications, type LibrarySort } from '@/lib/library-order';
 import { Select } from './select';
 import { useRecordView } from './use-record-view';
 import {bookDownloadSchema,type BookDownload} from '@/lib/book-downloads';
@@ -53,6 +54,9 @@ function copyrightNotice(author:string,dates:string[]){
   return `© ${first===last?first:`${first}–${last}`} ${author}. All rights reserved.`;
 }
 
+/** A document's title, or the shown language's word for an untitled one. */
+const titleOf=(doc:{title:string},t:Translator['t'])=>doc.title.trim()||t('untitled');
+
 const libraryLocationKey='kosmos-library-location';
 
 const libraryLocationSchema=z.object({workId:z.string().uuid(),sort:z.string(),offset:z.number().finite(),restore:z.boolean()});
@@ -73,29 +77,35 @@ function LibraryReturnLink({workId,children,className}:{workId:string;children:R
 }
 
 /** The one header of every public page (home, about, privacy, library, reader, settings). */
-export function PublicHeader({children,reading=false}:{children?:ReactNode;reading?:boolean}){return <header className="public-header"><Link href="/" className="public-brand" aria-label="Orbis Tertius 홈"><span className="public-brand-mark" aria-hidden="true">◌</span>Orbis Tertius</Link><nav aria-label="주 메뉴">{!reading&&<Link href="/library">서재</Link>}{children}{!reading&&<Link className="studio-link" href="/studio">집필실</Link>}<ThemeControls/></nav></header>;}
+export function PublicHeader({children,reading=false}:{children?:ReactNode;reading?:boolean}){const {t}=useTranslator();
+
+return <header className="public-header"><Link href="/" className="public-brand" aria-label={t('header.home')}><span className="public-brand-mark" aria-hidden="true">◌</span>Orbis Tertius</Link><nav aria-label={t('header.nav')}>{!reading&&<Link href="/library">{t('header.library')}</Link>}{children}{!reading&&<Link className="studio-link" href="/studio">{t('header.studio')}</Link>}<ThemeControls/></nav></header>;}
 
 /** A typographic cover: works have no cover art, so the title is set on the brand colour under the ◌ orbit. */
-function BookCover({pub,onOpen}:{pub:Publication;onOpen?:()=>void}){return <Link className="book-cover" href={`/read/${pub.workId}`} onNavigate={onOpen} tabIndex={-1} aria-hidden="true"><svg width="170" height="170" viewBox="0 0 170 170"><circle cx="85" cy="85" r="70" fill="none" stroke="currentColor" strokeWidth="1.4" strokeDasharray="1.5 7" strokeLinecap="round"/><circle cx="85" cy="85" r="44" fill="none" stroke="currentColor" strokeOpacity=".5"/></svg><span className="book-cover-series">ORBIS TERTIUS</span><span><strong>{pub.title}</strong><small>소설</small></span></Link>;}
+function BookCover({pub,onOpen}:{pub:Publication;onOpen?:()=>void}){const {t}=useTranslator();
+
+return <Link className="book-cover" href={`/read/${pub.workId}`} onNavigate={onOpen} tabIndex={-1} aria-hidden="true"><svg width="170" height="170" viewBox="0 0 170 170"><circle cx="85" cy="85" r="70" fill="none" stroke="currentColor" strokeWidth="1.4" strokeDasharray="1.5 7" strokeLinecap="round"/><circle cx="85" cy="85" r="44" fill="none" stroke="currentColor" strokeOpacity=".5"/></svg><span className="book-cover-series">ORBIS TERTIUS</span><span><strong>{pub.title}</strong><small>{t('book.kind')}</small></span></Link>;}
 
 /** One work on a shelf: cover, title and actions, and the first paragraph. number is the library position, left out on the home page. */
 function BookEntry({pub:p,number,downloads,onOpen}:{pub:Publication;number?:string;downloads:BookDownload[];onOpen?:()=>void}){
-  return <article className="book-entry" id={`library-work-${p.workId}`}><BookCover pub={p} onOpen={onOpen}/><div className="book-info"><span className="book-category">{number&&<><span className="book-no">{number}</span><span className="book-dot"> · </span></>}<span className="book-kind">소설</span></span><Link href={`/read/${p.workId}`} onNavigate={onOpen}><h2>{p.title}</h2></Link><p className="book-subtitle">{p.subtitle}</p><p className="book-description">{p.description}</p><div className="book-actions"><Link className="book-read" href={`/read/${p.workId}`} onNavigate={onOpen}>작품 읽기<span aria-hidden="true">→</span></Link>{p.wiki.length>0&&<Link className="book-wiki" href={`/wiki/${p.workId}`}>설정집</Link>}<BookDownloadMenu files={downloads.filter(file=>file.work_id===p.workId)}/><span>{new Date(p.publishedAt).toLocaleDateString('ko-KR')}</span></div></div><div className="book-excerpt"><span>본문 미리보기</span><p>{plainText(p.scenes[0].content).split('\n\n').find(text=>text.trim())?.replace(/\s+/g,' ').trim()}</p></div></article>;
+  const {t,date}=useTranslator();
+
+  return <article className="book-entry" id={`library-work-${p.workId}`}><BookCover pub={p} onOpen={onOpen}/><div className="book-info"><span className="book-category">{number&&<><span className="book-no">{number}</span><span className="book-dot"> · </span></>}<span className="book-kind">{t('book.kind')}</span></span><Link href={`/read/${p.workId}`} onNavigate={onOpen}><h2>{p.title}</h2></Link><p className="book-subtitle">{p.subtitle}</p><p className="book-description">{p.description}</p><div className="book-actions"><Link className="book-read" href={`/read/${p.workId}`} onNavigate={onOpen}>{t('book.read')}<span aria-hidden="true">→</span></Link>{p.wiki.length>0&&<Link className="book-wiki" href={`/wiki/${p.workId}`}>{t('book.wiki')}</Link>}<BookDownloadMenu files={downloads.filter(file=>file.work_id===p.workId)}/><span>{date(p.publishedAt)}</span></div></div><div className="book-excerpt"><span>{t('book.excerpt')}</span><p>{plainText(p.scenes[0].content).split('\n\n').find(text=>text.trim())?.replace(/\s+/g,' ').trim()}</p></div></article>;
 }
 
 /** Home below the title: a line of shelf facts, the links, then the most recently published work. Nothing is shown for an empty or unreadable shelf. */
 export function HomeShelf({initial,localPreview,introClassName,title,actions}:{initial:Publication[];localPreview:boolean;introClassName:string;title:ReactNode;actions:ReactNode}){
-  const {data,loading,downloads}=usePublicData(initial,localPreview);
+  const {data,loading,downloads}=usePublicData(initial,localPreview),{t,date}=useTranslator();
   const latest=loading||!data.length?null:data.reduce((a,b)=>new Date(b.publishedAt).getTime()>new Date(a.publishedAt).getTime()?b:a);
 
   return <>
-    <section className={introClassName} aria-labelledby="home-title">{title}{latest&&<p className="home-facts">수록 작품 {data.length}편 · 마지막 공개 {new Date(latest.publishedAt).toLocaleDateString('ko-KR')}</p>}{actions}</section>
-    {latest&&<section className="home-recent" aria-labelledby="home-recent-title"><h2 id="home-recent-title">최근 공개</h2><div className="book-list"><BookEntry pub={latest} downloads={downloads}/></div></section>}
+    <section className={introClassName} aria-labelledby="home-title">{title}{latest&&<p className="home-facts">{t('home.facts',{count:data.length,date:date(latest.publishedAt)})}</p>}{actions}</section>
+    {latest&&<section className="home-recent" aria-labelledby="home-recent-title"><h2 id="home-recent-title">{t('home.recent')}</h2><div className="book-list"><BookEntry pub={latest} downloads={downloads}/></div></section>}
   </>;
 }
 
 export function Library({initial,localPreview,error,author:initialAuthor}:{initial:Publication[];localPreview:boolean;error?:string;author?:string}){
-  const {data,loading,author,downloads}=usePublicData(initial,localPreview,initialAuthor);
+  const {data,loading,author,downloads}=usePublicData(initial,localPreview,initialAuthor),{t,date}=useTranslator();
   const [sort,setSort]=useState<LibrarySort>('author');
   const [ready,setReady]=useState(false);
   const returnLocation=useRef<ReturnType<typeof libraryLocation>>(null);
@@ -133,24 +143,24 @@ export function Library({initial,localPreview,error,author:initialAuthor}:{initi
   }
 
   const ordered=sortPublications(data,sort);
-  const latest=data.length?new Date(Math.max(...data.map(p=>new Date(p.publishedAt).getTime()))).toLocaleDateString('ko-KR'):'';
+  const latest=data.length?date(Math.max(...data.map(p=>new Date(p.publishedAt).getTime()))):'';
 
-  return <div className="public-site"><PublicHeader/><main className="library"><div className="library-heading"><h1>수록 작품</h1>{!loading&&!error&&<span>{data.length}편</span>}{latest&&<small>마지막 공개 {latest}</small>}</div>{localPreview&&<div className="preview-label">기기 내 미리보기 · 예시 작품을 포함합니다</div>}{error&&<p role="alert">{error}</p>}
-    {!error&&<div className="library-sort"><label>정렬<Select aria-label="서재 정렬" value={sort} onChange={value=>{const next=librarySort(value);setSort(next);
+  return <div className="public-site"><PublicHeader/><main className="library"><div className="library-heading"><h1>{t('library.title')}</h1>{!loading&&!error&&<span>{t('library.count',{count:data.length})}</span>}{latest&&<small>{t('library.last',{date:latest})}</small>}</div>{localPreview&&<div className="preview-label">{t('library.preview')}</div>}{error&&<p role="alert">{error}</p>}
+    {!error&&<div className="library-sort"><label>{t('library.sort')}<Select aria-label={t('library.sortLabel')} value={sort} onChange={value=>{const next=librarySort(value);setSort(next);
 
-try{localStorage.setItem(LIBRARY_SORT_KEY,next);}catch{}}}>{Object.entries(librarySorts).map(([key,label])=><option key={key} value={key}>{label}</option>)}</Select></label></div>}
-    {loading?<p className="muted">서재를 여는 중입니다.</p>:data.length?<div className="book-list">{ordered.map((p,i)=><BookEntry key={p.id} pub={p} number={String(i+1).padStart(2,'0')} downloads={downloads} onOpen={()=>rememberLocation(p.workId)}/>)}</div>:!error&&<div className="empty-library"><h2>공개한 작품이 없습니다.</h2></div>}
+try{localStorage.setItem(LIBRARY_SORT_KEY,next);}catch{}}}>{Object.keys(librarySortLabels).map(key=><option key={key} value={key}>{t(`library.sort.${librarySort(key)}`)}</option>)}</Select></label></div>}
+    {loading?<p className="muted">{t('library.loading')}</p>:data.length?<div className="book-list">{ordered.map((p,i)=><BookEntry key={p.id} pub={p} number={String(i+1).padStart(2,'0')} downloads={downloads} onOpen={()=>rememberLocation(p.workId)}/>)}</div>:!error&&<div className="empty-library"><h2>{t('library.empty')}</h2></div>}
     <footer className="public-footer"><span>Orbis Tertius</span>{!loading&&author&&<span>{copyrightNotice(author,data.map(p=>p.publishedAt))}</span>}</footer></main></div>;
 }
 
 function NoteLink({id,text,index}:{id:string;text:string;index:number}){
-  const [open,setOpen]=useState(false);
+  const [open,setOpen]=useState(false),{t}=useTranslator();
 
-  return <span className="note-anchor" onMouseEnter={()=>setOpen(true)} onMouseLeave={()=>setOpen(false)}><a id={`ref-${id}`} href={`#note-${id}`} className="note-number" aria-label={`각주 ${index}: ${text}`} onFocus={()=>setOpen(true)} onBlur={()=>setOpen(false)}>{index}</a>{open&&<span className="note-popover" role="tooltip"><strong>각주 {index}</strong>{text}</span>}</span>;
+  return <span className="note-anchor" onMouseEnter={()=>setOpen(true)} onMouseLeave={()=>setOpen(false)}><a id={`ref-${id}`} href={`#note-${id}`} className="note-number" aria-label={t('reader.footnoteLabel',{index,text})} onFocus={()=>setOpen(true)} onBlur={()=>setOpen(false)}>{index}</a>{open&&<span className="note-popover" role="tooltip"><strong>{t('reader.footnote',{index})}</strong>{text}</span>}</span>;
 }
 
 export function RichReader({content,publication,onWiki}:{content:RichNode;publication:Publication;onWiki:(id:string,link:HTMLElement)=>void}){
-  const notes=publication.scenes.flatMap(scene=>footnotes(scene.content));
+  const notes=publication.scenes.flatMap(scene=>footnotes(scene.content)),{t}=useTranslator();
 
   function node(n:RichNode,key:string):ReactNode{
     if(n.type==='text'){
@@ -188,7 +198,7 @@ return level===1?<h2 key={key} id={id} style={style}>{children}</h2>:level===3?<
 
     if(n.type==='table'){const widths=tableColumns(n.content?.[0]);
 
-return <div className="reader-table" key={key}><table aria-label="본문 표" style={{minWidth:widths.reduce<number>((sum,w)=>sum+(w??60),0)}}><colgroup>{widths.map((w,i)=><col key={i} style={{width:w}}/>)}</colgroup><tbody>{children}</tbody></table></div>;}
+return <div className="reader-table" key={key}><table aria-label={t('reader.table')} style={{minWidth:widths.reduce<number>((sum,w)=>sum+(w??60),0)}}><colgroup>{widths.map((w,i)=><col key={i} style={{width:w}}/>)}</colgroup><tbody>{children}</tbody></table></div>;}
 
     if(n.type==='tableRow')return <tr key={key}>{children}</tr>;
 
@@ -217,7 +227,7 @@ return <div className="reader-table" key={key}><table aria-label="본문 표" st
 }
 
 export function Reader({workId,initial,localPreview,fontClassName='',author:initialAuthor}:{workId:string;initial:Publication[];localPreview:boolean;fontClassName?:string;author?:string}){
-  const {data,loading,author,downloads}=usePublicData(initial,localPreview,initialAuthor);const pub=data.find(p=>p.workId===workId);
+  const {data,loading,author,downloads}=usePublicData(initial,localPreview,initialAuthor);const pub=data.find(p=>p.workId===workId);const {locale,t,date}=useTranslator();
   useRecordView(pub?.workId,!localPreview);
   const [settings,setSettings]=useState(false);const [toc,setToc]=useState(false);const [wikiId,setWikiId]=useState<string|null>(null);const wikiAnchor:PopoverAnchor=useRef(null);
   const [font,setFont]=useState('gowun');const [size,setSize]=useState(19);const [sizeDraft,setSizeDraft]=useState('19');const [width,setWidth]=useState(680);const [theme,setTheme]=useSiteTheme();const [palette,setPalette]=useSitePalette();const [progress,setProgress]=useState(0);
@@ -272,37 +282,37 @@ return()=>{window.removeEventListener('scroll',scroll);
 if(timer)clearTimeout(timer);};
   },[pub,workId]);
 
-  if(loading)return <div className="public-site"><PublicHeader reading/><p className="public-loading">작품을 여는 중입니다.</p></div>;
+  if(loading)return <div className="public-site"><PublicHeader reading/><p className="public-loading">{t('reader.loading')}</p></div>;
 
-  if(!pub)return <div className="public-site"><PublicHeader reading/><div className="public-loading"><h1>아직 공개되지 않은 작품입니다.</h1><LibraryReturnLink workId={workId}>서재로 돌아가기</LibraryReturnLink></div></div>;
+  if(!pub)return <div className="public-site"><PublicHeader reading/><div className="public-loading"><h1>{t('reader.missing')}</h1><LibraryReturnLink workId={workId}>{t('reader.backToLibrary')}</LibraryReturnLink></div></div>;
   const selectedFont=manuscriptFonts.find(item=>item.id===font)||manuscriptFonts[0];
   const sizes=fontSizes.includes(size)?fontSizes:[...fontSizes,size].sort((a,b)=>a-b);
   const wiki=pub.wiki.find(w=>w.id===wikiId);const notes=pub.scenes.flatMap(scene=>footnotes(scene.content)).filter((n,i,a)=>a.findIndex(x=>x.id===n.id)===i);
 
-  return <div className={`public-site reader ${fontClassName}`} style={/* SAFETY: React forwards CSS custom properties whose values here are strings or numbers. */ {'--reading-size':`${size}px`,'--reading-width':`${width}px`,'--reading-font':selectedFont.family} as React.CSSProperties}><PublicHeader reading>{pub.wiki.length>0&&<Link href={`/wiki/${workId}`}>설정집</Link>}</PublicHeader>
-    <div className="reading-controls"><div className="reading-controls-start"><LibraryReturnLink workId={workId} className="reading-library-link"><ArrowLeft size={17} aria-hidden="true"/><span>서재</span></LibraryReturnLink><button className="reading-compact-control" aria-label="목차" title="목차" onClick={()=>setToc(v=>!v)}><List size={17}/><span className="reading-controls-label">목차</span></button></div><span>{pub.title}</span><Popover open={settings} onOpenChange={next=>{setSettings(next);
+  return <div className={`public-site reader ${fontClassName}`} style={/* SAFETY: React forwards CSS custom properties whose values here are strings or numbers. */ {'--reading-size':`${size}px`,'--reading-width':`${width}px`,'--reading-font':selectedFont.family} as React.CSSProperties}><PublicHeader reading>{pub.wiki.length>0&&<Link href={`/wiki/${workId}`}>{t('book.wiki')}</Link>}</PublicHeader>
+    <div className="reading-controls"><div className="reading-controls-start"><LibraryReturnLink workId={workId} className="reading-library-link"><ArrowLeft size={17} aria-hidden="true"/><span>{t('reader.library')}</span></LibraryReturnLink><button className="reading-compact-control" aria-label={t('reader.toc')} title={t('reader.toc')} onClick={()=>setToc(v=>!v)}><List size={17}/><span className="reading-controls-label">{t('reader.toc')}</span></button></div><span>{pub.title}</span><Popover open={settings} onOpenChange={next=>{setSettings(next);
 
-if(!next)setSizeDraft(String(size));}} align="end" width={340} title="읽기 설정" trigger={<button className="reading-compact-control" aria-label="읽기 설정" title="읽기 설정"><Settings2 size={17}/><span className="reading-controls-label">읽기 설정</span></button>}><div className="reading-preferences"><label className="reading-font">글꼴<Select value={font} onChange={value=>setFont(value)}>{manuscriptFonts.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</Select></label><label>글자 크기<Select value={size} onChange={value=>setSize(Number(value))}>{sizes.map(value=><option key={value} value={value}>{value}px</option>)}</Select></label><label>크기 직접 입력 (px)<input type="number" inputMode="decimal" min={10} max={72} step={0.5} value={sizeDraft} onChange={e=>setSizeDraft(e.target.value)} onBlur={commitSize} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();commitSize();e.currentTarget.blur();}}}/></label><label>본문 폭<Select value={width} onChange={value=>setWidth(Number(value))}><option value={580}>좁게</option><option value={680}>기본</option><option value={780}>넓게</option></Select></label><label>배경<Select value={theme} onChange={value=>setTheme(value==='dark'?'dark':'light')}><option value="light">밝게</option><option value="dark">어둡게</option></Select></label><label>테마<Select value={palette} onChange={value=>setPalette(preferredPalette(value))}>{paletteOptions.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</Select></label></div></Popover></div>
+if(!next)setSizeDraft(String(size));}} align="end" width={340} title={t('reader.settings')} trigger={<button className="reading-compact-control" aria-label={t('reader.settings')} title={t('reader.settings')}><Settings2 size={17}/><span className="reading-controls-label">{t('reader.settings')}</span></button>}><div className="reading-preferences"><label className="reading-font">{t('reader.font')}<Select value={font} onChange={value=>setFont(value)}>{manuscriptFonts.map(item=><option key={item.id} value={item.id}>{locale==='en'?fontNamesEn.get(item.id)??item.label:item.label}</option>)}</Select></label><label>{t('reader.size')}<Select value={size} onChange={value=>setSize(Number(value))}>{sizes.map(value=><option key={value} value={value}>{value}px</option>)}</Select></label><label>{t('reader.sizeInput')}<input type="number" inputMode="decimal" min={10} max={72} step={0.5} value={sizeDraft} onChange={e=>setSizeDraft(e.target.value)} onBlur={commitSize} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();commitSize();e.currentTarget.blur();}}}/></label><label>{t('reader.width')}<Select value={width} onChange={value=>setWidth(Number(value))}><option value={580}>{t('reader.width.narrow')}</option><option value={680}>{t('reader.width.default')}</option><option value={780}>{t('reader.width.wide')}</option></Select></label><label>{t('reader.background')}<Select value={theme} onChange={value=>setTheme(value==='dark'?'dark':'light')}><option value="light">{t('reader.background.light')}</option><option value="dark">{t('reader.background.dark')}</option></Select></label><label>{t('reader.theme')}<Select value={palette} onChange={value=>setPalette(preferredPalette(value))}>{paletteOptions.map(p=><option key={p.id} value={p.id}>{paletteName(p.id,locale)}</option>)}</Select></label></div></Popover></div>
     <div className="reading-progress" style={{width:`${progress}%`}}/>
-    {toc&&<aside className="reading-toc"><div><h2>목차</h2><button aria-label="목차 닫기" onClick={()=>setToc(false)}><X size={18}/></button></div>{pub.scenes.map(scene=><a key={scene.id} href={`#scene-${scene.id}`} onClick={()=>setToc(false)}>{documentTitle(scene)}</a>)}</aside>}
-    <main className="reading-page"><header className="reading-title"><span>소설</span><h1>{pub.title}</h1><p>{pub.subtitle}</p></header>{pub.scenes.map(scene=><section key={scene.id} className="reading-scene" id={`scene-${scene.id}`}><div className="reading-scene-title"><span>{scene.chapter}</span><h2>{documentTitle(scene)}</h2></div><div className="reading-body"><RichReader content={scene.content} publication={pub} onWiki={(id,link)=>{wikiAnchor.current=link;setWikiId(id);}}/></div></section>)}
-      {notes.length>0&&<section className="reading-notes"><h2>주석</h2><ol>{notes.map((note,i)=><li id={`note-${note.id}`} key={note.id}><a href={`#ref-${note.id}`} aria-label={`각주 ${i+1} 본문으로 돌아가기`}>{i+1}</a><p>{note.text}</p></li>)}</ol></section>}
-      <footer className="reading-end"><span>여기까지 공개되었습니다.</span><div><LibraryReturnLink workId={workId}>작품 목록</LibraryReturnLink>{pub.wiki.length>0&&<Link href={`/wiki/${workId}`}>설정집 읽기</Link>}<BookDownloadMenu files={downloads.filter(file=>file.work_id===workId)}/></div><small>공개 판본 · {new Date(pub.publishedAt).toLocaleDateString('ko-KR')}</small>{author&&<small className="reading-copyright">{copyrightNotice(author,[pub.publishedAt])}</small>}</footer>
+    {toc&&<aside className="reading-toc"><div><h2>{t('reader.toc')}</h2><button aria-label={t('reader.closeToc')} onClick={()=>setToc(false)}><X size={18}/></button></div>{pub.scenes.map(scene=><a key={scene.id} href={`#scene-${scene.id}`} onClick={()=>setToc(false)}>{titleOf(scene,t)}</a>)}</aside>}
+    <main className="reading-page"><header className="reading-title"><span>{t('book.kind')}</span><h1>{pub.title}</h1><p>{pub.subtitle}</p></header>{pub.scenes.map(scene=><section key={scene.id} className="reading-scene" id={`scene-${scene.id}`}><div className="reading-scene-title"><span>{scene.chapter}</span><h2>{titleOf(scene,t)}</h2></div><div className="reading-body"><RichReader content={scene.content} publication={pub} onWiki={(id,link)=>{wikiAnchor.current=link;setWikiId(id);}}/></div></section>)}
+      {notes.length>0&&<section className="reading-notes"><h2>{t('reader.notes')}</h2><ol>{notes.map((note,i)=><li id={`note-${note.id}`} key={note.id}><a href={`#ref-${note.id}`} aria-label={t('reader.backToText',{index:i+1})}>{i+1}</a><p>{note.text}</p></li>)}</ol></section>}
+      <footer className="reading-end"><span>{t('reader.end')}</span><div><LibraryReturnLink workId={workId}>{t('reader.works')}</LibraryReturnLink>{pub.wiki.length>0&&<Link href={`/wiki/${workId}`}>{t('reader.readWiki')}</Link>}<BookDownloadMenu files={downloads.filter(file=>file.work_id===workId)}/></div><small>{t('reader.edition',{date:date(pub.publishedAt)})}</small>{author&&<small className="reading-copyright">{copyrightNotice(author,[pub.publishedAt])}</small>}</footer>
     </main>
     
-    <Popover open={!!wiki} onOpenChange={open=>{if(!open)setWikiId(null);}} anchor={wikiAnchor} width={320} className="wiki-card" title={wiki?.title||'설정'} onReturnFocus={()=>wikiAnchor.current instanceof HTMLElement&&wikiAnchor.current.focus()}>{wiki&&<><span className="wiki-category">{wiki.category}</span><p className="wiki-summary">{wiki.summary}</p><Link className="button" href={`/wiki/${workId}?doc=${wiki.id}`}>설정 문서 열기</Link></>}</Popover>
+    <Popover open={!!wiki} onOpenChange={open=>{if(!open)setWikiId(null);}} anchor={wikiAnchor} width={320} className="wiki-card" title={wiki?.title||t('reader.setting')} onReturnFocus={()=>wikiAnchor.current instanceof HTMLElement&&wikiAnchor.current.focus()}>{wiki&&<><span className="wiki-category">{wiki.category}</span><p className="wiki-summary">{wiki.summary}</p><Link className="button" href={`/wiki/${workId}?doc=${wiki.id}`}>{t('reader.openSetting')}</Link></>}</Popover>
   </div>;
 }
 
 export function Wiki({workId,initial,localPreview,initialDoc,author:initialAuthor}:{workId:string;initial:Publication[];localPreview:boolean;initialDoc?:string;author?:string}){
   const {data,loading,author}=usePublicData(initial,localPreview,initialAuthor);const pub=data.find(p=>p.workId===workId);
-  const [active,setActive]=useState(initialDoc||'');const [query,setQuery]=useState('');
+  const [active,setActive]=useState(initialDoc||'');const [query,setQuery]=useState('');const {t}=useTranslator();
 
-  if(loading)return <div className="public-site"><PublicHeader/><p className="public-loading">설정집을 여는 중입니다.</p></div>;
+  if(loading)return <div className="public-site"><PublicHeader/><p className="public-loading">{t('wiki.loading')}</p></div>;
 
-  if(!pub)return <div className="public-site"><PublicHeader/><div className="public-loading">공개 설정집이 없습니다.</div></div>;
-  const docs=pub.wiki.filter(d=>`${documentTitle(d)} ${d.summary}`.includes(query));const doc=pub.wiki.find(d=>d.id===active)||docs[0];
+  if(!pub)return <div className="public-site"><PublicHeader/><div className="public-loading">{t('wiki.missing')}</div></div>;
+  const docs=pub.wiki.filter(d=>`${titleOf(d,t)} ${d.summary}`.includes(query));const doc=pub.wiki.find(d=>d.id===active)||docs[0];
   const appearances=doc?pub.scenes.filter(scene=>JSON.stringify(scene.content).includes(doc.id)):[];
 
-  return <div className="public-site"><PublicHeader><Link href={`/read/${workId}`}>작품 읽기</Link></PublicHeader><main className="wiki-page"><header className="wiki-heading"><h1>{pub.title} <span>설정집</span></h1><p>공개 설정 {pub.wiki.length}개</p></header><div className="wiki-layout"><aside className="wiki-nav"><input aria-label="설정집 검색" value={query} onChange={e=>setQuery(e.target.value)} placeholder="설정집에서 찾기"/>{[...new Set(docs.map(d=>d.category))].map(category=><section key={category}><h2>{category}</h2>{docs.filter(d=>d.category===category).map(d=><button key={d.id} className={doc?.id===d.id?'active':''} onClick={()=>{setActive(d.id);history.replaceState(null,'',`?doc=${d.id}`);}}>{documentTitle(d)}</button>)}</section>)}</aside><article className="wiki-document">{doc?<><span className="wiki-category">{doc.category}</span><h2>{documentTitle(doc)}</h2><div className="wiki-meta">{pub.title}의 공개 설정</div><p className="wiki-summary">{doc.summary}</p><section className="wiki-appearances"><h3><Link2 size={17}/>작품에서 등장하는 곳</h3>{appearances.map(scene=><Link href={`/read/${workId}#scene-${scene.id}`} key={scene.id}>{documentTitle(scene)}</Link>)}</section></>:<p className="muted">공개된 설정 문서가 없습니다.</p>}</article></div>{author&&<footer className="public-footer"><span>Orbis Tertius</span><span>{copyrightNotice(author,[pub.publishedAt])}</span></footer>}</main></div>;
+  return <div className="public-site"><PublicHeader><Link href={`/read/${workId}`}>{t('book.read')}</Link></PublicHeader><main className="wiki-page"><header className="wiki-heading"><h1>{pub.title} <span>{t('wiki.title')}</span></h1><p>{t('wiki.count',{count:pub.wiki.length})}</p></header><div className="wiki-layout"><aside className="wiki-nav"><input aria-label={t('wiki.search')} value={query} onChange={e=>setQuery(e.target.value)} placeholder={t('wiki.searchPlaceholder')}/>{[...new Set(docs.map(d=>d.category))].map(category=><section key={category}><h2>{category}</h2>{docs.filter(d=>d.category===category).map(d=><button key={d.id} className={doc?.id===d.id?'active':''} onClick={()=>{setActive(d.id);history.replaceState(null,'',`?doc=${d.id}`);}}>{titleOf(d,t)}</button>)}</section>)}</aside><article className="wiki-document">{doc?<><span className="wiki-category">{doc.category}</span><h2>{titleOf(doc,t)}</h2><div className="wiki-meta">{t('wiki.of',{title:pub.title})}</div><p className="wiki-summary">{doc.summary}</p><section className="wiki-appearances"><h3><Link2 size={17}/>{t('wiki.appearances')}</h3>{appearances.map(scene=><Link href={`/read/${workId}#scene-${scene.id}`} key={scene.id}>{titleOf(scene,t)}</Link>)}</section></>:<p className="muted">{t('wiki.empty')}</p>}</article></div>{author&&<footer className="public-footer"><span>Orbis Tertius</span><span>{copyrightNotice(author,[pub.publishedAt])}</span></footer>}</main></div>;
 }
