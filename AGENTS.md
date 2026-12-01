@@ -29,6 +29,7 @@ Before building or changing any UI (public pages, the studio, dialogs), read [do
 - Use tokens, never raw colours: `--pub-*` on public pages, the unprefixed base tokens in the studio and dialogs. Use shape tokens instead of branching on a palette name.
 - Check every new screen in all fifty-four palette × mode combinations and at 360px width.
 - Before finishing, go through section 32 (새 기능 체크리스트). If you add a token or pattern, update the guide and `CHANGELOG.md`.
+- For design quality, the Impeccable and Hallmark skills are installed (`.agents/skills/impeccable/`, `.agents/skills/hallmark/`). Use them only under [the local rules](docs/design-skills.md): the design guide wins, never run their launchers, scripts or hooks, never use Hallmark's theme or direction draw, and keep the listed conflicts (work numbers, uppercase brand marks, Mono numbers, status dots, palette ornaments) as they are.
 - Mockups and the design-system artifact live on claude.ai and may not be reachable from your tool; the guide's values are authoritative.
 
 # Implementation acceptance

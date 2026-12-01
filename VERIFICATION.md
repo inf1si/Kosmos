@@ -1,5 +1,12 @@
 # 구현 검증
 
+## 2026-12-01 — 디자인 스킬 Impeccable·Hallmark 설치
+
+- 기준 main `44fcdb9`. Impeccable `d0a9235405a0e7878f6dc674679806d580fd5d8e`의 `.agents/skills/impeccable`(Markdown 51개)과 Hallmark `04977e15f3dfd6ee4b74c887dac3eb52665d6c92`의 `skills/hallmark`(Markdown 101개), 라이선스·NOTICE를 복사하고 파일마다 SHA-256을 [.agents/upstream.json](.agents/upstream.json)에 적었다. 실행 파일·이미지·에이전트 설정이 없는지 확인했다.
+- Claude 진입점 두 개가 [사용 규칙](docs/design-skills.md)과 원본 경로를 가리킨다. 문서 검사 통과. 앱 코드·테스트 변경 없음.
+- 작업 중인 Claude Code 세션의 스킬 목록에 `impeccable`·`hallmark`가 진입점 설명 그대로 나타났다.
+- 미확인: Codex의 스킬 발견, 실제 화면 작업에서 사용 규칙(가이드 우선·실행기 금지)을 지키는지.
+
 ## 2026-12-01 — 홈 사실 한 줄·최근 공개와 공개 헤더 통일
 
 - 기준 main `40c41ab`(PR #146 병합 뒤). 디자인 점검 업그레이드 C(사용자 선택 "세 가지 모두"; 시안 설명에 바닥글 **자기소개** 변경 포함).

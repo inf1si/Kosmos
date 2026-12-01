@@ -9,9 +9,10 @@
 | Attention Span | [alexgreensh/attention-span](https://github.com/alexgreensh/attention-span)의 Attention-kind·Rundown·Spartan 출력 스타일과 attention-kind·rundown·spartan·tldr 스킬. 기본은 Attention-kind. |
 | Karpathy Skills | [multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills)의 karpathy-guidelines. 가정 명시·최소 구현·필요한 부분만 수정·검증 가능한 목표를 따른다. |
 | Verification Before Completion | [obra/superpowers](https://github.com/obra/superpowers)의 해당 스킬만 설치했다. 완료·커밋·PR 전 실제 검사 결과가 필요하다. |
+| Impeccable·Hallmark | 2026-12-01 사용자 요청. [pbakaus/impeccable](https://github.com/pbakaus/impeccable)(Apache-2.0)의 impeccable 스킬과 [nutlope/hallmark](https://github.com/nutlope/hallmark)(MIT)의 hallmark 스킬. Markdown만 넣었고 실행기·스크립트·훅·이미지는 넣지 않았다. 디자인 가이드가 우선하며 [사용 규칙](design-skills.md)을 따른다. |
 | Anti Slop | 사용자 지정 [dmmulroy/anti-slop](https://github.com/dmmulroy/anti-slop)의 공식 설치 스킬과 Oxlint 플러그인. 일반 규칙 18개와 Oxlint의 누적 spread 검사 1개를 error로 켠다. |
 
-원본 커밋·설치 파일의 SHA-256은 [.agents/upstream.json](../.agents/upstream.json)에 있다. 스킬 원본은 `.agents/skills/`, 라이선스·원본 안내는 `.agents/third-party/`에 보존한다. Attention Span은 AGPL-3.0, Superpowers·Anti Slop은 MIT이며 Karpathy 원본은 MIT로 선언되어 있지만 별도 LICENSE 파일은 제공하지 않는다. 서로 다른 패키지의 라이선스를 Kosmos 전체 라이선스로 바꾸지 않는다.
+원본 커밋·설치 파일의 SHA-256은 [.agents/upstream.json](../.agents/upstream.json)에 있다. 스킬 원본은 `.agents/skills/`, 라이선스·원본 안내는 `.agents/third-party/`에 보존한다. Attention Span은 AGPL-3.0, Superpowers·Anti Slop·Hallmark는 MIT, Impeccable은 Apache-2.0(NOTICE 포함)이며 Karpathy 원본은 MIT로 선언되어 있지만 별도 LICENSE 파일은 제공하지 않는다. 서로 다른 패키지의 라이선스를 Kosmos 전체 라이선스로 바꾸지 않는다.
 
 ## Codex와 Claude에서 사용
 
