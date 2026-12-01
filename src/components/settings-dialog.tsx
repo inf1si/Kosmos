@@ -9,7 +9,8 @@ import { AISettingsPanel } from './ai-settings-dialog';
 import { useAIConnection } from './use-ai-connection';
 import { useAppPreferences, useStoredChoice } from './use-app-preferences';
 import { useEditorPreferences } from './use-editor-preferences';
-import { paletteOptions, useSitePalette, useThemeMode, type ThemeMode } from './theme-toggle';
+import { paletteIcons, paletteOptions, useSitePalette, useSiteTheme, useThemeMode, type ThemeMode } from './theme-toggle';
+import type { SitePalette } from '@/lib/theme';
 import { manuscriptFontVariables } from './manuscript-fonts';
 import { checkpointIntervals, lineHeights, manuscriptLayoutStyle, manuscriptWidths, NOTES_HOME_VIEW_KEY, NOTES_LIST_VIEW_KEY, notesHomeViews, notesListViews, paragraphGaps, paragraphIndents } from '@/lib/app-preferences';
 import { defaultEditorPreferences, fontSizes, manuscriptFonts } from '@/lib/editor-preferences';
@@ -33,8 +34,8 @@ export const sections:{id:SettingsSection;label:string;icon:typeof Palette}[]=[
 const modal=(detail:string)=>window.dispatchEvent(new CustomEvent('studio-modal',{detail}));
 
 /** One labelled setting: name and default on the left, the control on the right. */
-function Row({label,children}:{label:string;children:ReactNode}){
-  return <div className="settings-row"><div className="settings-row-label"><span>{label}</span></div><div className="settings-row-control">{children}</div></div>;
+function Row({label,children,wide=false}:{label:string;children:ReactNode;wide?:boolean}){
+  return <div className={`settings-row${wide?' wide':''}`}><div className="settings-row-label"><span>{label}</span></div><div className="settings-row-control">{children}</div></div>;
 }
 
 function Choice<T extends string|number|boolean>({label,value,options,onChange}:{label:string;value:T;options:readonly (readonly [T,string])[];onChange:(value:T)=>void}){
@@ -45,13 +46,23 @@ function Head({onReset}:{onReset:()=>void}){
   return <div className="settings-head"><button type="button" className="button" onClick={onReset}><RotateCcw size={13}/>기본값으로</button></div>;
 }
 
+/** Colour families as cards: each sample carries its own data-palette, so it shows that family's paper, title face and two accents in the current brightness. */
+function PaletteChoice({value,onChange}:{value:SitePalette;onChange:(value:SitePalette)=>void}){
+  const [theme]=useSiteTheme();
+
+  return <div className="segmented palette-grid" role="group" aria-label="색 계열">{paletteOptions.map(p=><button type="button" key={p.id} aria-pressed={value===p.id} onClick={()=>onChange(p.id)}>
+    <span className="palette-sample" data-palette={p.id} data-theme={theme} aria-hidden="true"><span className="palette-sample-title">가</span><span className="palette-sample-dot"/><span className="palette-sample-dot link"/></span>
+    <span className="palette-name">{paletteIcons[p.id]}<span>{p.name}</span></span>
+  </button>)}</div>;
+}
+
 const onOff=[[true,'켬'],[false,'끔']] as const;
 
 function DisplaySection(){
   const [palette,setPalette]=useSitePalette();const [mode,setMode]=useThemeMode();
 
   return <><Head onReset={()=>{setPalette('violet');setMode('system');}}/>
-    <Row label="색 계열"><Choice label="색 계열" value={palette} options={paletteOptions.map(p=>[p.id,p.name] as const)} onChange={setPalette}/></Row>
+    <Row label="색 계열" wide><PaletteChoice value={palette} onChange={setPalette}/></Row>
     <Row label="밝기"><Choice<ThemeMode> label="밝기" value={mode} options={[['system','기기 설정'],['light','라이트'],['dark','다크']]} onChange={setMode}/></Row>
   </>;
 }
