@@ -1,9 +1,8 @@
 import type { Metadata, MetadataRoute } from 'next';
-import { documentTitle, plainText, type Publication } from './model';
+import { plainText, type Publication } from './model';
+import { translator, type Locale } from './i18n';
 
 export const SITE_NAME='Orbis Tertius';
-
-export const SITE_DESCRIPTION='소설과 설정집을 읽는 서재.';
 
 export const SHARE_IMAGE_SIZE={width:1200,height:630};
 
@@ -67,19 +66,21 @@ export function workDescription(pub:Publication){
   return metaDescription(opening);
 }
 
-export function libraryDescription(pubs:Publication[],author:string){
-  const titles=pubs.map(pub=>`「${pub.title}」`).join(' ');
+export function libraryDescription(pubs:Publication[],author:string,locale:Locale='ko'){
+  const {t}=translator(locale),titles=pubs.map(pub=>`「${pub.title}」`).join(' ');
 
-  return metaDescription([author&&`${author}의 서재.`,titles].filter(Boolean).join(' '))||SITE_DESCRIPTION;
+  return metaDescription([author&&t('library.metaDescription',{author}),titles].filter(Boolean).join(' '))||t('site.description');
 }
 
-export function wikiDescription(pub:Publication){
-  return metaDescription(`「${pub.title}」 설정집. ${pub.wiki.map(documentTitle).join(', ')}`);
+export function wikiDescription(pub:Publication,locale:Locale='ko'){
+  const {t}=translator(locale);
+
+  return metaDescription(t('wiki.metaDescription',{title:pub.title,entries:pub.wiki.map(doc=>doc.title.trim()||t('untitled')).join(', ')}));
 }
 
 /** Page metadata with its own canonical address and link preview; a page's `openGraph` replaces the layout's, so each page states all of it. */
-export function pageMetadata({title,description,path,article,index=true}:{title?:string;description:string;path:string;article?:{publishedTime?:string;author?:string};index?:boolean}):Metadata{
-  const shown=title||SITE_NAME,metadata:Metadata={description,alternates:{canonical:path}};
+export function pageMetadata({title,description,path,article,index=true,locale='ko'}:{title?:string;description:string;path:string;article?:{publishedTime?:string;author?:string};index?:boolean;locale?:Locale}):Metadata{
+  const shown=title||SITE_NAME,ogLocale=locale==='en'?'en_US':'ko_KR',metadata:Metadata={description,alternates:{canonical:path}};
 
   if(title)metadata.title=title;
 
@@ -87,7 +88,7 @@ export function pageMetadata({title,description,path,article,index=true}:{title?
 
   if(article){
     // A reading page draws its own image beside it.
-    const openGraph:Metadata['openGraph']={title:shown,description,url:path,siteName:SITE_NAME,locale:'ko_KR',type:'article'};
+    const openGraph:Metadata['openGraph']={title:shown,description,url:path,siteName:SITE_NAME,locale:ogLocale,type:'article'};
 
     if(article.publishedTime)openGraph.publishedTime=article.publishedTime;
 
@@ -101,7 +102,7 @@ export function pageMetadata({title,description,path,article,index=true}:{title?
 
   const images=[{url:'/opengraph-image',...SHARE_IMAGE_SIZE,alt:SITE_NAME}];
 
-  metadata.openGraph={title:shown,description,url:path,siteName:SITE_NAME,locale:'ko_KR',images,type:'website'};
+  metadata.openGraph={title:shown,description,url:path,siteName:SITE_NAME,locale:ogLocale,images,type:'website'};
   metadata.twitter={card:'summary_large_image',title:shown,description,images};
 
   return metadata;

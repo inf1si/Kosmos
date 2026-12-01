@@ -2,20 +2,41 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PublicHeader } from '@/components/public-site';
 import { pageMetadata } from '@/lib/site-metadata';
+import { requestTranslator } from '@/lib/i18n/server';
+import { PrivacyNoticeEn } from './notice-en';
 import styles from '../public-info.module.css';
 
-export const metadata: Metadata = pageMetadata({
-  title: '개인정보 및 데이터 이용 안내',
-  description: 'Orbis Tertius의 원고 저장, Google Drive 백업, 선택적 AI 대화에 대한 데이터 이용 안내.',
-  path: '/privacy',
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const { locale, t } = await requestTranslator();
 
-export default function PrivacyPage() {
+  return pageMetadata({ title: t('privacy.title'), description: t('privacy.description'), path: '/privacy', locale });
+}
+
+export default async function PrivacyPage() {
+  const { locale, t } = await requestTranslator();
+
   return (
     <div className={`public-site ${styles.page}`}>
       <PublicHeader />
 
       <main className={styles.document}>
+        {locale === 'en' ? <PrivacyNoticeEn /> : <PrivacyNoticeKo />}
+
+        <Link className={styles.quietLink} href="/">{t('privacy.back')} <span aria-hidden="true">→</span></Link>
+      </main>
+
+      <footer className={styles.footer}>
+        <span>Orbis Tertius</span>
+        <div><Link href="/library">{t('header.library')}</Link><Link href="/studio">{t('header.studio')}</Link></div>
+      </footer>
+    </div>
+  );
+}
+
+/** The authoritative notice, in Korean. */
+function PrivacyNoticeKo() {
+  return (
+    <>
         <h1>개인정보 및<br className={styles.mobileBreak} /> 데이터 이용 안내</h1>
         <p className={styles.updated}>최종 수정: 2026년 10월 9일</p>
         <p className={styles.documentLead}>
@@ -153,14 +174,6 @@ export default function PrivacyPage() {
             공개 게시물에 비밀번호, 인증 키, 백업 파일이나 비공개 원고를 첨부하지 마세요.
           </p>
         </section>
-
-        <Link className={styles.quietLink} href="/">홈으로 돌아가기 <span aria-hidden="true">→</span></Link>
-      </main>
-
-      <footer className={styles.footer}>
-        <span>Orbis Tertius</span>
-        <div><Link href="/library">서재</Link><Link href="/studio">집필실</Link></div>
-      </footer>
-    </div>
+    </>
   );
 }
