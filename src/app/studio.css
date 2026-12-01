@@ -431,3 +431,19 @@ html:has(.studio){background:var(--ground)}
 [data-editor-tabs] [data-drop-edge]::after{content:"";position:absolute;top:3px;bottom:3px;width:2px;background:var(--link);pointer-events:none}
 [data-editor-tabs] [data-drop-edge=before]::after{left:0}
 [data-editor-tabs] [data-drop-edge=after]::after{right:0}
+
+/* Type controls (font, size, spacing) as one group so a phone can put them after the formatting tools. */
+.toolbar-type{display:flex;align-items:center;gap:inherit}
+/* Phones: formatting tools first, 36px touch targets, inactive tabs as icons so no tab label is cut at the edge. Placed last so it wins over palette sizes. */
+@media(max-width:700px){
+  .toolbar-type{order:1}.toolbar-type>.toolbar-divider{order:-1}.editor-toolbar>.toolbar-end{order:2}
+  :root .editor-toolbar{height:48px}
+  :root .editor-toolbar .icon-button{width:36px;height:36px}
+  :root .editor-toolbar .select,:root .toolbar-text-button{height:36px}
+  :root .panel-tabs .icon-button{width:36px;height:36px}
+  .doc-tab{height:36px}
+  .doc-tab:not(.active){position:relative;padding:0 10px}
+  .doc-tab:not(.active) [role=tab]{position:absolute;inset:0;width:100%;color:transparent}
+  .doc-tab:not(.active) .tab-close{display:none}
+  :root .tab-close{width:28px;height:28px}
+}

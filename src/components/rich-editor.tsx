@@ -139,11 +139,14 @@ if(previewLocked.current)return;hideTimer.current=window.setTimeout(()=>setPrevi
     <div className="editor-toolbar-frame">
     {overflow.before&&<div className="toolbar-scroll before"><IconButton label="이전 편집 도구" onClick={()=>toolbarRef.current?.scrollBy({left:-240,behavior:'smooth'})}><ChevronLeft size={16}/></IconButton></div>}
     <div className="editor-toolbar" ref={toolbarRef}>
+      {/* On narrow screens CSS moves this group after the formatting tools, which are used more often on a phone. */}
+      <div className="toolbar-type">
       <Select aria-label="본문 글꼴" value={font} onChange={value=>setPreferences({font:value})}>{manuscriptFonts.map(f=><option key={f.id} value={f.id}>{f.label}</option>)}</Select>
       <FontSizeControl editor={editor} readonly={readonly} size={size} onBaseChange={size=>setPreferences({size})}/>
       {/* Notes keep their own fixed spacing (personal-notes.css). */}
       {!noteTools&&<ManuscriptSpacingControl editor={editor}/>}
       <span className="toolbar-divider"/>
+      </div>
       <IconButton label="실행 취소" disabled={!editor?.can().undo()||readonly} onClick={()=>editor?.chain().focus().undo().run()}><Undo2 size={16}/></IconButton>
       <IconButton label="다시 실행" disabled={!editor?.can().redo()||readonly} onClick={()=>editor?.chain().focus().redo().run()}><Redo2 size={16}/></IconButton>
       <span className="toolbar-divider"/>
