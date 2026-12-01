@@ -77,7 +77,7 @@ return {line:Math.round(parseFloat(getComputedStyle(el).lineHeight)/size*100)/10
 return s.line===line&&s.gap===gap&&s.item===gap;},`${label}: ${line}/${gap}`);
 
   const stored=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('kosmos-app-preferences')||'null'));
-  const button=shell.getByRole('button',{name:'줄·문단 간격',exact:true}),popover=page.getByRole('dialog',{name:'줄·문단 간격',exact:true});
+  const button=shell.getByRole('button',{name:'줄과 문단 간격',exact:true}),popover=page.getByRole('dialog',{name:'줄과 문단 간격',exact:true});
   const choice=(group,label)=>popover.getByRole('group',{name:group,exact:true}).getByRole('button',{name:label,exact:true});
   const pressed=async group=>(await popover.getByRole('group',{name:group,exact:true}).locator('[aria-pressed=true]').allTextContents()).join();
 
@@ -110,7 +110,7 @@ return r.left>=box.left-.5&&r.right<=box.right+.5;})&&box.left>=0&&box.right<=in
   await button.click();await popover.waitFor();
   await shell.getByRole('button',{name:'문단 서식',exact:true}).click();
   const formatPanel=page.getByRole('dialog',{name:'문단 서식',exact:true});await formatPanel.waitFor();await popover.waitFor({state:'detached'});
-  assert.match(await formatPanel.getByRole('combobox',{name:'줄간격',exact:true}).textContent(),/기본 · 2\.2배/);
+  assert.match(await formatPanel.getByRole('combobox',{name:'줄간격',exact:true}).textContent(),/기본 \(2\.2배/);
   await page.keyboard.press('Escape');await formatPanel.waitFor({state:'detached'});
 
   // Settings shows the toolbar's values, and a change there reaches the manuscript and the toolbar.
@@ -135,7 +135,7 @@ return r.left>=box.left-.5&&r.right<=box.right+.5;})&&box.left>=0&&box.right<=in
 
   // Notes keep their own spacing and have no manuscript spacing control.
   await page.goto(`${base}/studio#notes/${note.id}`,{waitUntil:'networkidle'});const notes=page.locator('.notes-workspace .editor-shell');await notes.locator('.manuscript').waitFor();
-  assert.equal(await notes.getByRole('button',{name:'줄·문단 간격',exact:true}).count(),0);
+  assert.equal(await notes.getByRole('button',{name:'줄과 문단 간격',exact:true}).count(),0);
 
   const noteSpacing=await notes.locator('.manuscript').evaluate(el=>{const size=parseFloat(getComputedStyle(el).fontSize);
 
@@ -143,7 +143,7 @@ return [Math.round(parseFloat(getComputedStyle(el).lineHeight)/size*100)/100,Mat
 
   assert.deepEqual(noteSpacing,[1.85,0.6]);
   await notes.getByRole('button',{name:'문단 서식',exact:true}).click();
-  assert.match(await page.getByRole('dialog',{name:'문단 서식',exact:true}).getByRole('combobox',{name:'줄간격',exact:true}).textContent(),/기본 · 1\.85배/);
+  assert.match(await page.getByRole('dialog',{name:'문단 서식',exact:true}).getByRole('combobox',{name:'줄간격',exact:true}).textContent(),/기본 \(1\.85배/);
   await page.keyboard.press('Escape');
 
   // The open popover in every palette and mode.

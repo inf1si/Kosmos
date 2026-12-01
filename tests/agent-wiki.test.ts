@@ -50,8 +50,8 @@ test('위키 검색·목차·자료 역할은 에이전트 지침에 짧게 실�
   const views=[page([],{title:'관측소',content:'달 관측소는 비어 있다. 누가 비웠는지는 모른다.'}),page([{id:doc.id,title:doc.title,hash:'old'}],{title:'주인공',category:'character',content:'관측소를 찾는 사람이다.',scope_key:`work:${state.works[0].id}`})].map(item=>wikiView(item,docs));
   const found=wikiSearch(views,'누가 비웠',0);assert.equal(found.total,1);assert.equal(found.pages[0].title,'관측소');assert(found.pages[0].excerpt.includes('누가 비웠'));assert.equal(found.pages[0].scope,'공통');
   assert.equal(wikiSearch(views,'',0).total,2,'an empty query lists the index');
-  const index=wikiIndex(views);assert(index.includes(`- "관측소" (장소·조직 · 공통) id ${views[0].id}`));assert(index.includes('"주인공" (인물 · 출처 바뀜)'));
-  assert.equal(wikiIndex([]),'(아직 위키 페이지가 없다.)');assert(wikiIndex(views,60).endsWith('(목록에 싣지 못한 페이지 1개는 searchWiki로 찾는다.)'));
+  const index=wikiIndex(views);assert(index.includes(`- "관측소" (장소와 조직 · 공통) id ${views[0].id}`));assert(index.includes('"주인공" (인물 · 출처 바뀜)'));
+  assert.equal(wikiIndex([]),'(아직 위키 페이지가 없다.)');assert(wikiIndex(views,61).endsWith('(목록에 싣지 못한 페이지 1개는 searchWiki로 찾는다.)'));
   const roles=wikiRoleHints({[doc.id]:'canon',[note.id]:'idea',[uid()]:'canon'},docs);assert.equal(roles,`확정 설정: ${JSON.stringify([doc.title||'제목 없음'])}\n아이디어: ["관측 노트"]`,'a document that left the workspace is left out');
 
   const base={mode:'review' as const,web:false,today:'2026-11-17',persona:DEFAULT_AI_SYSTEM_PROMPT,skills:[],map:'작품: 합성 (단편)',library:'',focus:null,memories:[]};

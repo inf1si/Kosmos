@@ -28,7 +28,7 @@ export const sections:{id:SettingsSection;label:string;icon:typeof Palette}[]=[
   {id:'tools',label:'집필 도구',icon:LayoutGrid},
   {id:'notes',label:'노트',icon:StickyNote},
   {id:'ai',label:'AI',icon:Sparkles},
-  {id:'data',label:'저장 · 백업',icon:Archive},
+  {id:'data',label:'저장과 백업',icon:Archive},
   {id:'keys',label:'단축키',icon:Keyboard},
   {id:'profile',label:'자기소개',icon:User},
 ];
@@ -125,7 +125,7 @@ function DataSection(){
   const exportAgent=()=>{setExporting(true);setExportError('');setImported('');void exportAgentData(studio.user).catch(e=>setExportError(e instanceof Error?e.message:'AI 자료를 내보내지 못했습니다.')).finally(()=>setExporting(false));};
 
   const importAgent=(file:File|undefined)=>{if(!file)return;setExporting(true);setExportError('');setImported('');
-    void importAgentData(studio.user,file).then(n=>setImported(`대화 ${n.sessions}개 · 실행 ${n.runs}개 · 기억 ${n.memories}개${n.wiki?` · 위키 ${n.wiki}개`:''}를 가져왔습니다.${n.skipped?` 이미 있거나 읽지 못한 ${n.skipped}개는 건너뛰었습니다.`:''}`)).catch(e=>setExportError(e instanceof Error?e.message:'AI 자료를 가져오지 못했습니다.')).finally(()=>{setExporting(false);
+    void importAgentData(studio.user,file).then(n=>setImported(`대화 ${n.sessions}개, 실행 ${n.runs}개, 기억 ${n.memories}개${n.wiki?`, 위키 ${n.wiki}개`:''}를 가져왔습니다.${n.skipped?` 이미 있거나 읽지 못한 ${n.skipped}개는 건너뛰었습니다.`:''}`)).catch(e=>setExportError(e instanceof Error?e.message:'AI 자료를 가져오지 못했습니다.')).finally(()=>{setExporting(false);
 
 if(agentFile.current)agentFile.current.value='';});};
 
@@ -133,20 +133,20 @@ if(agentFile.current)agentFile.current.value='';});};
     <Row label="자동 복구 지점"><Select aria-label="자동 복구 지점 간격" value={app.checkpointMinutes} onChange={value=>{const minutes=checkpointIntervals.find(n=>n===Number(value));
 
 if(minutes)update({checkpointMinutes:minutes});}}>{checkpointIntervals.map(n=><option key={n} value={n}>{n}분마다</option>)}</Select></Row>
-    <div className="settings-links"><button type="button" className="button" data-settings-child="backup" onClick={()=>modal('backup')}><Archive size={14}/>백업과 복구</button><button type="button" className="button" data-settings-child="interchange" onClick={()=>modal('interchange')}><ArrowLeftRight size={14}/>가져오기 · 내보내기</button><button type="button" className="button" data-settings-child="book" onClick={()=>modal('book')}><BookOpen size={14}/>책으로 내보내기</button><button type="button" className="button" disabled={readonly} data-settings-child="note-import" onClick={()=>modal('note-import')}><FileUp size={14}/>노트 가져오기</button><button type="button" className="button" disabled={readonly} data-settings-child="template" onClick={()=>modal('template')}><Files size={14}/>템플릿</button><button type="button" className="button" data-settings-child="trash" onClick={()=>modal('trash')}><Trash2 size={14}/>휴지통</button>{studio.user&&<><button type="button" className="button" disabled={exporting} onClick={exportAgent}><Download size={14}/>AI 자료 내보내기</button><button type="button" className="button" disabled={exporting} onClick={()=>agentFile.current?.click()}><Upload size={14}/>AI 자료 가져오기</button><input ref={agentFile} type="file" accept="application/json,.json" hidden aria-label="AI 자료 파일" onChange={event=>importAgent(event.target.files?.[0])}/></>}</div>
+    <div className="settings-links"><button type="button" className="button" data-settings-child="backup" onClick={()=>modal('backup')}><Archive size={14}/>백업과 복구</button><button type="button" className="button" data-settings-child="interchange" onClick={()=>modal('interchange')}><ArrowLeftRight size={14}/>가져오기와 내보내기</button><button type="button" className="button" data-settings-child="book" onClick={()=>modal('book')}><BookOpen size={14}/>책으로 내보내기</button><button type="button" className="button" disabled={readonly} data-settings-child="note-import" onClick={()=>modal('note-import')}><FileUp size={14}/>노트 가져오기</button><button type="button" className="button" disabled={readonly} data-settings-child="template" onClick={()=>modal('template')}><Files size={14}/>템플릿</button><button type="button" className="button" data-settings-child="trash" onClick={()=>modal('trash')}><Trash2 size={14}/>휴지통</button>{studio.user&&<><button type="button" className="button" disabled={exporting} onClick={exportAgent}><Download size={14}/>AI 자료 내보내기</button><button type="button" className="button" disabled={exporting} onClick={()=>agentFile.current?.click()}><Upload size={14}/>AI 자료 가져오기</button><input ref={agentFile} type="file" accept="application/json,.json" hidden aria-label="AI 자료 파일" onChange={event=>importAgent(event.target.files?.[0])}/></>}</div>
     {exportError&&<p role="alert" className="ai-settings-error">{exportError}</p>}{imported&&<p role="status" className="ai-settings-notice">{imported}</p>}
   </>;
 }
 
 const shortcuts:[string,string][]=[
   ['전체 검색','Ctrl/⌘ K'],
-  ['빠른 메모 · 노트 공간에서는 새 노트','Alt/Option N'],
+  ['빠른 메모 (노트 공간에서는 새 노트)','Alt/Option N'],
   ['빠른 메모를 수집함에 넣기','Ctrl/⌘ Enter'],
-  ['AI 질문 · 선택 글 또는 현재 문단','Alt/Option Enter'],
-  ['입력 메뉴 · 제목, 목록, AI, 내 스킬','/'],
-  ['찾기 · 바꾸기','Ctrl/⌘ F · H'],
-  ['설정 링크 · 노트 링크를 옆에 열기','Ctrl 클릭'],
-  ['메뉴 · 팝오버 닫기','Esc'],
+  ['AI 질문 (선택 글 또는 현재 문단)','Alt/Option Enter'],
+  ['입력 메뉴 (제목, 목록, AI, 내 스킬)','/'],
+  ['찾기와 바꾸기','Ctrl/⌘ F, H'],
+  ['설정 링크나 노트 링크를 옆에 열기','Ctrl 클릭'],
+  ['메뉴나 팝오버 닫기','Esc'],
 ];
 
 function KeysSection(){

@@ -23,5 +23,5 @@ export async function researchAgentWeb(query:string,url?:string){
     const metadata=z.object({vertex:z.object({groundingMetadata:z.object({searchEntryPoint:z.object({renderedContent:z.string().optional()}).optional()}).optional()}).optional()}).passthrough().safeParse(result.providerMetadata);
 
     return {text:result.text,sources,searchHtml:metadata.success?metadata.data.vertex?.groundingMetadata?.searchEntryPoint?.renderedContent:undefined,usage:{input:result.usage.inputTokens||0,output:result.usage.outputTokens||0}};
-  }catch{throw new Error('Vertex AI 웹 조사를 완료하지 못했습니다. 모델·접근 권한·할당량을 확인하세요.');}
+  }catch{throw new Error('Vertex AI 웹 조사를 완료하지 못했습니다. 모델, 접근 권한, 할당량을 확인하세요.');}
 }

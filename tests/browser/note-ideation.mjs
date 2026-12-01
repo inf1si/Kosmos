@@ -105,7 +105,7 @@ const button = name => page.getByRole('button', { name, exact: true });
 const openNoteImport = async () => {
     await page.locator('.notes-tools').getByRole('button', { name: '설정', exact: true }).click();
     const settings = page.getByRole('dialog', { name: '설정', exact: true });
-    await settings.getByRole('button', { name: '저장 · 백업', exact: true }).click();
+    await settings.getByRole('button', { name: '저장과 백업', exact: true }).click();
     await settings.getByRole('button', { name: '노트 가져오기', exact: true }).click();
     await settings.waitFor({ state: 'detached' });
 };
@@ -166,7 +166,7 @@ try {
     // Evernote ENEX becomes inbox notes in a new folder, keeping tags, dates, checkboxes and images.
     await openNoteImport();
     await page.getByLabel('가져올 노트 파일').setInputFiles({ name: 'ideas.enex', mimeType: 'application/xml', buffer: Buffer.from(enex) });
-    await page.getByText('노트 2개 · 첨부 1개').waitFor();
+    await page.getByText('노트 2개, 첨부 1개').waitFor();
     await button('노트 2개 가져오기').click();
     await page.getByText('노트 2개를 가져왔습니다.').waitFor();
     await until(() => data.notes.some(n => n.title === '등불 시장 메모'), 'import saved');

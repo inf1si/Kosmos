@@ -67,6 +67,6 @@ export async function runWritingAgent(id:string){
     const {inputTokens:input,outputTokens:output}=result.totalUsage;
     await completeAgentRun(id,workflow,result.text,input===undefined&&output===undefined?null:{input:input||0,output:output||0},issue);
   }catch{
-    try{await completeAgentRun(id,workflow,'',null,'작업을 완료하지 못했습니다. 연결·모델 문맥·작업 상태를 확인하세요.');}catch{/* Cancellation and revoked access retain the already saved state. */}
+    try{await completeAgentRun(id,workflow,'',null,'작업을 완료하지 못했습니다. 연결, 모델 문맥, 작업 상태를 확인하세요.');}catch{/* Cancellation and revoked access retain the already saved state. */}
   }
 }

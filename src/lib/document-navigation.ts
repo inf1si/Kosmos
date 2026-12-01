@@ -8,7 +8,7 @@ export type DocumentDestination = {sectionId:string;parentId:string|null;beforeI
 export const defaultSections = [
   {id:'scene',title:'원고',defaultKind:'scene' as const},
   {id:'wiki',title:'설정집',defaultKind:'wiki' as const},
-  {id:'memo',title:'메모 · 리서치',defaultKind:'memo' as const},
+  {id:'memo',title:'메모와 리서치',defaultKind:'memo' as const},
 ];
 
 /** Stable virtual IDs prevent old workspaces from changing their collapsed folders on every render. */

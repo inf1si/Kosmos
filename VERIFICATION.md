@@ -1,5 +1,14 @@
 # 구현 검증
 
+## 2026-12-01 — 집필실 가운뎃점 제거
+
+- 기준 main `a16db3b`(PR #153 병합 뒤). 사용자: "· 쓰지 말라 했는데 아직도 남았는데?"
+- 단위 검사 371개(부 이름 `제1부: 남겨진 시간`·작중 시간 `귀환일, 08:40`과 예전 가운뎃점 값을 함께 나누는 검사 포함)·타입 검사·`oxlint .` 0·문서 검사 통과.
+- 합성 Supabase 브라우저 검사 통과: `settings-navigation`(**저장과 백업**, **가져오기와 내보내기**), `studio-home`(`작품 3, 원고 N, N자`), `count-and-footnote`(`13자 (공백 포함), 문서 통계 열기`), `work-actions`(휴지통 `작품: 문서 N개`), `note-quick-capture`(**노트 필터 1개 적용**), `note-spaces`, `notes-search`, `note-import-formats`(`노트 4개, 첨부 2개`), `note-ideation`, `interchange-dialog`, `book-export`(**책으로 내보내기 (PDF, EPUB, HTML)**), `fiction-palettes`, `mobile-toolbar`, `app-settings`.
+- `author-profile`, `manuscript-spacing`, `manuscript-paper`, `folder-restore`, `note-inline-commands`는 같은 곳에서 main 코드로도 실패한다(바꾸기 전 main에서 다시 돌려 확인). `work-views`는 자체 Next 서버를 띄우다 종료돼 실행하지 못했다. `writing-agent.mjs`는 로컬 Postgres가 없어 실행하지 않았다.
+- 기기 내 미리보기에서 실제 화면 확인: 집필실 홈·작품 메뉴·설정·문서 화면 본문(원고 제외)과 `aria-label`·`title`·`placeholder`의 가운뎃점 0, 도구 모음 **줄과 문단 간격** 버튼이 같은 이름의 팝오버를 엶, 글자 수 버튼 이름 `545자 (공백 포함), 문서 통계 열기`, 플롯보드가 `제1부: 남겨진 시간`을 작은 글자 `제1부`와 제목 `남겨진 시간`으로 나누고 작중 시간 칩 `귀환일, 08:40`.
+- 미확인: 운영 화면, AI 대화 실제 실행 화면.
+
 ## 2026-12-01 — 작품 수 단위, 한국어 공개 화면 가운뎃점 제거
 
 - 기준 main `25fbc69`(PR #152 병합 뒤). 사용자: "5만 덩그러니 있으면…", "· 쓰지 말라 했는데 아직도 남았는데?"

@@ -17,7 +17,7 @@ export type BookFormat='pdf'|'epub'|'html';
 
 export const bookFonts={maruburi:{label:'마루부리',regular:'MaruBuri-Regular.woff2',bold:'MaruBuri-Bold.woff2',fallback:'serif',fallbackName:'NotoSerifKR'},wanted:{label:'원티드 산스',regular:'WantedSans-Regular.woff2',bold:'WantedSans-Bold.woff2',fallback:'sans-serif',fallbackName:'NotoSansKR'}};
 
-export const bookPapers={a5:{label:'A5 · 148 × 210mm',width:148,height:210},trade:{label:'신국판 · 152 × 225mm',width:152,height:225},a4:{label:'A4 · 210 × 297mm',width:210,height:297}};
+export const bookPapers={a5:{label:'A5 (148 × 210mm)',width:148,height:210},trade:{label:'신국판 (152 × 225mm)',width:152,height:225},a4:{label:'A4 (210 × 297mm)',width:210,height:297}};
 
 export const defaultBookOptions:BookOptions={title:'',author:'',paper:'a5',orientation:'portrait',columns:1,font:'maruburi',size:11,lineHeight:1.7,margin:18,cover:true,toc:true,pageNumbers:true,align:'justify'};
 

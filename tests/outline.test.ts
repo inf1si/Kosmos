@@ -5,7 +5,9 @@ import { groupScenes, nextPartLabel, sceneInsertIndex, splitLabel, storyDay } fr
 
 function scene(title:string,chapter:string,storyTime=''){return {...newDocument('scene',title),chapter,storyTime};}
 
-test('부·장 이름은 가운뎃점 앞을 작은 글자, 뒤를 제목으로 나눈다',()=>{
+test('부·장 이름은 콜론(예전 값은 가운뎃점) 앞을 작은 글자, 뒤를 제목으로 나눈다',()=>{
+  assert.deepEqual(splitLabel('제1부: 남겨진 시간','부 미지정'),{kicker:'제1부',title:'남겨진 시간'});
+  assert.equal(storyDay('귀환일, 08:40'),'귀환일');
   assert.deepEqual(splitLabel('제1부 · 남겨진 시간','부 미지정'),{kicker:'제1부',title:'남겨진 시간'});
   assert.deepEqual(splitLabel('프롤로그','부 미지정'),{kicker:'',title:'프롤로그'});
   assert.deepEqual(splitLabel('  ','부 미지정'),{kicker:'',title:'부 미지정'});

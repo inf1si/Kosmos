@@ -50,11 +50,11 @@ export function notesInSpace(state:Workspace,spaceId:string):PersonalNote[]{
 export function noteDestination(state:Workspace,to:NoteDestination):DocumentDestination {
   const nav=resolveNoteNavigation(state),parent=to.parentId?nav.nodes.find(n=>n.id===to.parentId):undefined;
 
-  if(to.parentId&&!parent)throw new Error('상위 노트·폴더의 위치를 확인하세요.');
+  if(to.parentId&&!parent)throw new Error('상위 노트, 폴더의 위치를 확인하세요.');
   const space=nav.spaces.find(s=>s.id===(to.spaceId??(parent?noteSpaceFor(state,parent.id):DEFAULT_NOTE_SPACE)));
   const sectionId=to.sectionId??parent?.sectionId??space?.sections[0].id;
 
-  if(!space||!space.sections.some(s=>s.id===sectionId)||parent&&parent.sectionId!==sectionId)throw new Error('노트의 작업공간·섹션을 확인하세요.');
+  if(!space||!space.sections.some(s=>s.id===sectionId)||parent&&parent.sectionId!==sectionId)throw new Error('노트의 작업공간, 섹션을 확인하세요.');
 
   return {sectionId:sectionId!,parentId:to.parentId,beforeId:to.beforeId};
 }
@@ -87,7 +87,7 @@ export function moveNote(state:Workspace,id:string,to:NoteDestination):Workspace
   if(from===sectionOwner.id)return editNoteTree(state,work=>moveNavigation(work,id,destination),from);
   const source=noteTreeWork(state,from),subtree=descendantsOf(source.navigation!,id),moving=nav.nodes.filter(n=>subtree.has(n.id));
 
-  if(!moving.length)throw new Error('옮길 노트·폴더를 찾지 못했습니다.');
+  if(!moving.length)throw new Error('옮길 노트, 폴더를 찾지 못했습니다.');
 
   if(destination.parentId&&subtree.has(destination.parentId))throw new Error('자신의 하위로 옮길 수 없습니다.');
   const remaining=nav.nodes.filter(n=>!subtree.has(n.id)),siblings=remaining.filter(n=>n.parentId===destination.parentId&&n.sectionId===destination.sectionId);

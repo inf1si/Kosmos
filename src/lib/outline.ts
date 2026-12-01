@@ -13,7 +13,8 @@ export function splitLabel(label:string,empty:string):SceneLabel{
   const text=label.trim();
 
 if(!text)return {kicker:'',title:empty};
-  const at=text.indexOf('·');
+  // Older labels use a middle dot; new ones use a colon ("제1부: 남겨진 시간").
+  const at=text.search(/[·:]/);
 
 if(at<0)return {kicker:'',title:text};
   const kicker=text.slice(0,at).trim(),title=text.slice(at+1).trim();
@@ -21,8 +22,8 @@ if(at<0)return {kicker:'',title:text};
   return title?{kicker,title}:{kicker:'',title:kicker};
 }
 
-/** The part a story time belongs to: "귀환일 · 08:40" → "귀환일". */
-export function storyDay(storyTime:string){return storyTime.split('·')[0].trim();}
+/** The part a story time belongs to: "귀환일, 08:40" (or the older "귀환일 · 08:40") → "귀환일". */
+export function storyDay(storyTime:string){return storyTime.split(/[·,]/)[0].trim();}
 
 /**
  * Scenes grouped by a key in manuscript order. Without merge, only neighbouring scenes share a group,

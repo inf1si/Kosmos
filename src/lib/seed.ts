@@ -35,9 +35,9 @@ export function seedWorkspace():Workspace {
     id:ids.work,title:'먼 별의 항구',subtitle:'돌아온 사람과 남겨진 시간',form:'장편',
     description:'지구의 열일곱 해를 건너 귀환한 항해사. 익숙한 항구에서 그녀를 기다리는 것은, 자신이 살지 않은 시간의 흔적이다.',
     activePublicationId:null,publications:[],documents:[
-      {...base,id:ids.scene1,kind:'scene',title:'01. 귀환',chapter:'제1부 · 남겨진 시간',content:first,summary:'서윤이 귀환하고 지정 수신인에게 연락할 수 없다는 통보를 받는다.',status:'review',pov:'이서윤',storyTime:'귀환일 · 08:40'},
-      {...base,id:ids.scene2,kind:'scene',title:'02. 기록 보관소',chapter:'제1부 · 남겨진 시간',content:doc(p('기록 보관소는 항구의 가장 낮은 층에 있었다. 창문이 없는 복도를 따라 걸으며 서윤은 누군가 자신의 발걸음을 먼저 듣고 있다는 생각을 했다.',12),p('문 앞에는 종이로 인쇄한 명단이 붙어 있었다. 전자 화면 대신 종이를 쓰는 이유를 그녀는 나중에 알게 되었다.',13)),summary:'귀환자를 위한 기록 보관소에서 동생의 마지막 기록을 찾는다.',pov:'이서윤',storyTime:'귀환일 · 14:00'},
-      {...base,id:ids.scene3,kind:'scene',title:'03. 두 개의 편지',chapter:'제2부 · 궤도의 바깥',content:doc(p('첫 번째 편지는 그녀가 출항한 이듬해에 쓰였다. 두 번째 편지는 아직 쓰이지 않았다.',14)),summary:'서로 다른 시간에 작성된 편지가 동일한 수신함에 도착한다.',status:'idea',pov:'이서윤',storyTime:'귀환 다음 날'},
+      {...base,id:ids.scene1,kind:'scene',title:'01. 귀환',chapter:'제1부: 남겨진 시간',content:first,summary:'서윤이 귀환하고 지정 수신인에게 연락할 수 없다는 통보를 받는다.',status:'review',pov:'이서윤',storyTime:'귀환일, 08:40'},
+      {...base,id:ids.scene2,kind:'scene',title:'02. 기록 보관소',chapter:'제1부: 남겨진 시간',content:doc(p('기록 보관소는 항구의 가장 낮은 층에 있었다. 창문이 없는 복도를 따라 걸으며 서윤은 누군가 자신의 발걸음을 먼저 듣고 있다는 생각을 했다.',12),p('문 앞에는 종이로 인쇄한 명단이 붙어 있었다. 전자 화면 대신 종이를 쓰는 이유를 그녀는 나중에 알게 되었다.',13)),summary:'귀환자를 위한 기록 보관소에서 동생의 마지막 기록을 찾는다.',pov:'이서윤',storyTime:'귀환일, 14:00'},
+      {...base,id:ids.scene3,kind:'scene',title:'03. 두 개의 편지',chapter:'제2부: 궤도의 바깥',content:doc(p('첫 번째 편지는 그녀가 출항한 이듬해에 쓰였다. 두 번째 편지는 아직 쓰이지 않았다.',14)),summary:'서로 다른 시간에 작성된 편지가 동일한 수신함에 도착한다.',status:'idea',pov:'이서윤',storyTime:'귀환 다음 날'},
       {...base,id:ids.person,kind:'wiki',title:'이서윤',chapter:'',content:doc(p('오르트의 항해사. 출항 당시 29세. 귀환 시 지구 기준으로는 46세지만 신체적으로는 32세에 가깝다.',15),p('비공개 메모: 동생의 선택을 이해하는 과정이 중심 서사다. 결말에서 귀환의 의미를 재정의한다.',16)),category:'인물',isPublic:true,publicSummary:'관성 항해선 오르트의 항해사. 오랜 항해를 마치고 지구로 돌아온다.'},
       {...base,id:ids.tech,kind:'wiki',title:'관성 항해',chapter:'',content:doc(p('성간 이동 기술. 항로의 특정 구간에서 선박의 고유 시간이 외부 시간보다 느리게 흐른다.',17),p('제약: 통신 역시 시간차를 갖는다. 이미 지난 외부 시간을 되돌릴 수 없다. 항해 전후의 시간 기준을 명시해야 한다.',18)),category:'기술',isPublic:true,publicSummary:'선박 안과 바깥에서 흐르는 시간에 차이가 생기는 성간 항해 방식. 귀환자는 지구에서 자신보다 더 많은 시간이 흘렀음을 마주한다.'},
       {...base,id:ids.place,kind:'wiki',title:'제7항구',chapter:'',content:doc(p('궤도 엘리베이터의 북쪽 접안 구역. 귀환자 검역소와 기록 보관소가 연결된다.',19)),category:'장소',isPublic:false},

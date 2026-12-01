@@ -59,7 +59,7 @@ export async function writingAgentAPI(request:Request,path:string[]){
       if(!transcribeAvailable())return json({error:'Vertex AI Gemini 연결이 없어 PDF 글자를 읽을 수 없습니다.'},503);
       const bytes=await readLimitedBytes(request,TRANSCRIBE_MAX_BYTES),type=transcribeType(bytes);
 
-      if(!type)return json({error:'PDF 또는 PNG·JPEG·WebP 파일만 읽을 수 있습니다.'},415);
+      if(!type)return json({error:'PDF 또는 PNG, JPEG, WebP 파일만 읽을 수 있습니다.'},415);
       const result=await transcribeFile(bytes,type);
 
       return json({text:result.text,truncated:result.truncated});
@@ -144,7 +144,7 @@ return json({session:agentSessionSchema.parse(old.data)});}
 return json({session:agentSessionSchema.parse(old.data)});}
 
         const history=await agentSessionHistory(session.id,auth.userId),record=agentBranchMemory(session.title,history.runs,input.from),now=new Date().toISOString();
-        const saved=await db.from('agent_sessions').insert({id:input.id,owner_id:auth.userId,workspace_id:session.workspace_id,title:`${session.title.slice(0,290)} · 분기`,scope:session.scope,mode:session.mode,provider:session.provider,web:session.web}).select('*').single();
+        const saved=await db.from('agent_sessions').insert({id:input.id,owner_id:auth.userId,workspace_id:session.workspace_id,title:`${session.title.slice(0,290)} (분기)`,scope:session.scope,mode:session.mode,provider:session.provider,web:session.web}).select('*').single();
 
         if(saved.error)throw new Error('대화를 나누지 못했습니다.');
         const copied=await db.from('agent_memories').insert([{id:crypto.randomUUID(),session_id:input.id,owner_id:auth.userId,...record,sources:[],updated_at:now},...history.memories.map(memory=>({id:crypto.randomUUID(),session_id:input.id,owner_id:auth.userId,title:memory.title,content:memory.content,sources:memory.sources,updated_at:memory.updated_at}))]);
@@ -164,7 +164,7 @@ return json({run:agentRunView(await readAgentRun(input.id))});}
 
         const config=requestProviderConfig(request,session.provider,auth.userId,process.env,input.model);
 
-        if(!config)return json({error:'Vertex AI의 Gemini·Claude 모델과 서버 인증을 설정하세요.'},503);
+        if(!config)return json({error:'Vertex AI의 Gemini, Claude 모델과 서버 인증을 설정하세요.'},503);
 
         if(input.mode!==session.mode||input.provider!==session.provider)return json({error:'대화 설정이 바뀌었습니다. 확인 후 다시 보내세요.'},409);
         const workspace=await auth.client.from('workspaces').select('id,payload').eq('id',session.workspace_id).eq('owner_id',auth.userId).single();

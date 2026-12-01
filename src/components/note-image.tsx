@@ -36,7 +36,7 @@ if(objectUrl)URL.revokeObjectURL(objectUrl);};
   },[id,s.namespace,s.user]);
 
   return <NodeViewWrapper as="figure" className={`note-image ${selected?'is-selected':''}`} data-note-image={id} data-drag-handle="">
-    {url?<img src={url} alt={alt}/>:<span className="note-image-state">{failed?`이미지를 불러오지 못했습니다 · ${alt||'이름 없음'}`:'이미지를 불러오는 중입니다.'}</span>}
+    {url?<img src={url} alt={alt}/>:<span className="note-image-state">{failed?`이미지를 불러오지 못했습니다: ${alt||'이름 없음'}`:'이미지를 불러오는 중입니다.'}</span>}
   </NodeViewWrapper>;
 }
 

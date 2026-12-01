@@ -14,7 +14,7 @@ import { Select } from './select';
 
 const exportFormats=['markdown','html','enex'] as const;
 
-const kinds={scene:'원고',wiki:'설정집',memo:'메모 · 리서치'} as const;
+const kinds={scene:'원고',wiki:'설정집',memo:'메모와 리서치'} as const;
 
 const transferFileTypes='.zip,.enex,.md,.markdown,.html,.htm,.txt,.csv,.docx,.rtf,.hwp,.hwpx,.epub,.png,.jpg,.jpeg,.webp';
 
@@ -49,16 +49,16 @@ if(operation.current!==op)return;setBundle(parsed);setChoices(parsed.pages.map(p
 
   function close(){if(busy)return;operation.current++;setOpen(false);setDownload(null);}
 
-  return <Modal open={open} onClose={close} onBack={onBack?()=>{if(!busy){close();onBack();}}:undefined} backDisabled={busy} onReturnFocus={onReturnFocus} title="문서 가져오기 · 내보내기" description="가져온 문서는 비공개로 추가됩니다." wide>
+  return <Modal open={open} onClose={close} onBack={onBack?()=>{if(!busy){close();onBack();}}:undefined} backDisabled={busy} onReturnFocus={onReturnFocus} title="문서 가져오기와 내보내기" description="가져온 문서는 비공개로 추가됩니다." wide>
     <div className="transfer-tabs" role="tablist" aria-label="문서 이동"><button role="tab" aria-selected={mode==='import'} disabled={busy} onClick={()=>{setMode('import');setError('');setMessage('');setDownload(null);}}><Upload size={16}/>가져오기</button><button role="tab" aria-selected={mode==='export'} disabled={busy} onClick={()=>{setMode('export');setError('');setMessage('');}}><Download size={16}/>내보내기</button></div>
     {mode==='import'?<>
-      <div className="transfer-guide"><p>ZIP · ENEX · DOCX · HWP/HWPX · RTF · EPUB · MD · HTML · TXT · CSV · Scrivener</p><p>Notion: 하위 페이지 포함 ZIP · Scrivener: 프로젝트 ZIP</p></div>
+      <div className="transfer-guide"><p>ZIP, ENEX, DOCX, HWP/HWPX, RTF, EPUB, MD, HTML, TXT, CSV, Scrivener</p><p>Notion: 하위 페이지 포함 ZIP, Scrivener: 프로젝트 ZIP</p></div>
       <div className="transfer-pick">
         <label className="backup-upload">파일 선택<input type="file" aria-label="외부 문서 파일" multiple accept={transferFileTypes} disabled={busy} onChange={e=>pick(e.target.files,e.target)}/></label>
         <label className="backup-upload">폴더 선택<input type="file" aria-label="외부 문서 폴더" multiple {...folderPicker} disabled={busy} onChange={e=>pick(e.target.files,e.target)}/></label>
       </div>
       {bundle&&<>
-        <div className="transfer-summary"><strong>{choices.length} / {bundle.pages.length}개 문서 선택 · {bundle.assets.filter(a=>bundle.pages.some(p=>selectedKeys.has(p.key)&&p.assetKeys.includes(a.key))).length}개 첨부</strong></div>
+        <div className="transfer-summary"><strong>{choices.length} / {bundle.pages.length}개 문서 선택, {bundle.assets.filter(a=>bundle.pages.some(p=>selectedKeys.has(p.key)&&p.assetKeys.includes(a.key))).length}개 첨부</strong></div>
         <div className="transfer-target"><label>가져올 위치<Select aria-label="가져올 작품" value={target} disabled={busy} onChange={value=>setTarget(value)}><option value="new">새 작품 만들기</option>{s.state?.works.map(w=><option key={w.id} value={w.id}>{w.title}</option>)}</Select></label>{target==='new'&&<label>새 작품 제목<input aria-label="가져올 새 작품 제목" value={title} maxLength={300} disabled={busy} onChange={e=>setTitle(e.target.value)}/></label>}</div>
         <div className="transfer-bulk"><span>전체 문서 분류</span>{Object.entries(kinds).map(([kind,label])=><button className="button" disabled={busy} key={kind} onClick={()=>selectAll(documentSchema.shape.kind.parse(kind))}>{label}</button>)}<button className="button" disabled={busy} onClick={()=>setChoices([])}>선택 해제</button></div>
         <div className="transfer-list">{bundle.pages.map(p=>{const choice=choices.find(c=>c.key===p.key);
@@ -70,12 +70,12 @@ return <div className="transfer-row" key={p.key}><input aria-label={`${p.title} 
         <div className="modal-actions"><button className="primary" disabled={busy||!choices.length||target==='new'&&!title.trim()} onClick={()=>void run(async()=>{const count=choices.length;await s.importDocuments(bundle,choices,target==='new'?{title,form:'장편'}:{workId:target});setBundle(null);setChoices([]);setMessage(`${count}개 문서를 가져왔습니다.`);})}>{busy?'처리 중…':`${choices.length}개 문서 가져오기`}</button></div>
       </>}
     </>:work&&<>
-      <div className="transfer-guide"><p><strong>{work.title}</strong> · 비공개 문서도 내보내기에 포함됩니다.</p></div>
-      {onBook&&<button type="button" className="button" disabled={busy} onClick={()=>{close();onBook();}}><BookOpen size={15}/>책으로 내보내기 · PDF / EPUB / HTML</button>}
-      <label className="transfer-format">내보내기 형식<Select aria-label="외부 문서 내보내기 형식" value={format} disabled={busy} onChange={value=>{setFormat(exportFormats.find(format=>format===value)||'markdown');setDownload(null);}}><option value="markdown">Markdown ZIP · Notion / Obsidian / 일반 편집기</option><option value="html">HTML ZIP · Notion / 웹 문서</option><option value="enex">Evernote ENEX · Evernote 가져오기</option></Select></label>
+      <div className="transfer-guide"><p><strong>{work.title}</strong>: 비공개 문서도 내보내기에 포함됩니다.</p></div>
+      {onBook&&<button type="button" className="button" disabled={busy} onClick={()=>{close();onBook();}}><BookOpen size={15}/>책으로 내보내기 (PDF, EPUB, HTML)</button>}
+      <label className="transfer-format">내보내기 형식<Select aria-label="외부 문서 내보내기 형식" value={format} disabled={busy} onChange={value=>{setFormat(exportFormats.find(format=>format===value)||'markdown');setDownload(null);}}><option value="markdown">Markdown ZIP (Notion, Obsidian, 일반 편집기)</option><option value="html">HTML ZIP (Notion, 웹 문서)</option><option value="enex">Evernote ENEX (Evernote 가져오기)</option></Select></label>
       <div className="transfer-bulk"><button className="button" disabled={busy} onClick={()=>{setIds(work.documents.map(d=>d.id));setDownload(null);}}>전체 선택</button><button className="button" disabled={busy} onClick={()=>{setIds(work.documents.filter(d=>d.kind==='scene').map(d=>d.id));setDownload(null);}}>원고만</button><button className="button" disabled={busy} onClick={()=>{setIds(work.documents.filter(d=>d.kind==='wiki').map(d=>d.id));setDownload(null);}}>설정집만</button></div>
       <div className="transfer-list">{work.documents.map(d=><label className="transfer-export-row" key={d.id}><input type="checkbox" checked={ids.includes(d.id)} disabled={busy} onChange={e=>{setIds(v=>e.target.checked?[...v,d.id]:v.filter(id=>id!==d.id));setDownload(null);}}/><span>{documentTitle(d)}</span><small>{kinds[d.kind]}</small></label>)}</div>
-      <p className="field-help">첨부·각주 포함 · 복구 이력·공개 판본 제외. ENEX의 각주·설정 연결은 일반 텍스트로 변환됩니다.</p>
+      <p className="field-help">첨부와 각주는 포함하고 복구 이력과 공개 판본은 제외합니다. ENEX의 각주와 설정 연결은 일반 텍스트로 변환됩니다.</p>
       <div className="modal-actions"><button className="primary" disabled={busy||!ids.length} onClick={()=>void run(async()=>{setDownload(null);setDownload(await s.exportDocuments(work.id,ids,format));})}>{busy?'파일 만드는 중…':`${ids.length}개 문서 내보내기`}</button></div><DownloadLink file={download}/>
     </>}
     {message&&<p className="success-message" role="status"><Check size={15}/>{message}</p>}{error&&<p className="error-message" role="alert">{error}</p>}

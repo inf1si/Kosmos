@@ -87,7 +87,7 @@ return route.abort();}
   assert.equal(await options().first().locator('strong').innerText(),exact.title);
   const lateResult=()=>options().filter({has:page.locator('strong',{hasText:late.title})});
   assert.equal(await lateResult().locator('.workspace-search-count').innerText(),'2곳');assert((await lateResult().locator('.workspace-search-snippet').innerText()).includes('수신좌표'));assert((await lateResult().locator('mark').count())>0);
-  await query('중수소',1);assert((await options().first().innerText()).includes('추진제 · 중수소'));
+  await query('중수소',1);assert((await options().first().innerText()).includes('추진제: 중수소'));
   await query('관측일지',1);assert.equal(await options().first().locator('strong').innerText(),late.title);assert.equal(await options().first().locator('small mark').innerText(),'관측일지');
   await query('수신좌표',3);await page.keyboard.press('Escape');await until(page,()=>sidebar.locator('[data-workspace-search-opener]').evaluate(el=>el===document.activeElement),'cancel restores notes search button');
   await open();assert.equal(await input.inputValue(),'수신좌표');assert.equal(await selectedValue(scope),'notes');

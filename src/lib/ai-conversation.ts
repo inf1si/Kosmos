@@ -14,7 +14,7 @@ export const chatMessageSchema=z.discriminatedUnion('role',[
 
 export type ChatMessage=z.infer<typeof chatMessageSchema>;
 
-export const chatMessagesSchema=z.array(chatMessageSchema).superRefine((v,ctx)=>{if(v.length%2||v.some((m,i)=>m.role!==(i%2?'assistant':'user')))ctx.addIssue({code:'custom',message:'AI 대화의 질문·답변 순서를 확인하세요.'});});
+export const chatMessagesSchema=z.array(chatMessageSchema).superRefine((v,ctx)=>{if(v.length%2||v.some((m,i)=>m.role!==(i%2?'assistant':'user')))ctx.addIssue({code:'custom',message:'AI 대화의 질문, 답변 순서를 확인하세요.'});});
 
 export const conversationSchema=z.object({docId:z.uuid(),messages:chatMessagesSchema});
 

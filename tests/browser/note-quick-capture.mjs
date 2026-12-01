@@ -124,9 +124,9 @@ try {
     await button('노트 필터').click();
     await chooseOption(page.getByRole('combobox', { name: '태그로 노트 찾기', exact: true }), '자료');
     await page.keyboard.press('Escape');
-    await button('노트 필터 · 1개 적용').waitFor();
+    await button('노트 필터 1개 적용').waitFor();
     assert(!(await page.locator('.notes-list').innerText()).includes('합성 노트'));
-    await button('노트 필터 · 1개 적용').click();
+    await button('노트 필터 1개 적용').click();
     await button('필터 초기화').click();
     await page.keyboard.press('Escape');
     await button('노트 필터').waitFor();

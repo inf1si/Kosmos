@@ -122,7 +122,7 @@ return next?.state??state;});
     if(!cloudConfigured||!cloudId.current||syncing.current||conflictRef.current)return;
     await saveQueue.current;
 
-    if(!navigator.onLine){setStatus('연결 끊김 · 이 기기에 저장됨');
+    if(!navigator.onLine){setStatus('연결 끊김, 이 기기에 저장됨');
 
 return;}
 
@@ -147,7 +147,7 @@ if(row)await db.workspaces.put({...row,pendingRequest:operation});});
 
 return;}
 
-        try{await checkpoint(namespaceRef.current,dataRef.current!,'클라우드 충돌 · 기기 원고');}catch{setError('충돌 원고를 이력에 저장하지 못했습니다. ZIP으로 보관하세요.');}
+        try{await checkpoint(namespaceRef.current,dataRef.current!,'클라우드 충돌, 기기 원고');}catch{setError('충돌 원고를 이력에 저장하지 못했습니다. ZIP으로 보관하세요.');}
 
         showConflict({local:dataRef.current!,remote:result.payload!,remoteCloudVersion:result.version});
 
@@ -160,7 +160,7 @@ return;
 if(!current)return;
         const next={...current,cloudVersion:result.version,dirty:current.localVersion!==operation.localVersion,pendingRequest:undefined};
         await db.workspaces.put(next);recordRef.current=next;
-        setStatus(next.dirty?'이 기기에 저장됨 · 전송 대기':'클라우드 동기화됨');
+        setStatus(next.dirty?'이 기기에 저장됨, 전송 대기':'클라우드 동기화됨');
       });
       const message=syncError.current;setError(value=>value===message?'':value);syncError.current=null;
     }catch(e){
@@ -194,13 +194,13 @@ if(namespaceRef.current!==targetNamespace)return;recordRef.current=next;
 
             // Only an absent empty field is added; preserve edits already displayed/queued.
             if(dataRef.current&&dataRef.current.trash===undefined)setCurrent({...dataRef.current,trash:data.trash});
-            recovered=true;setStatus('이 기기에 저장됨 · 전송 대기');
+            recovered=true;setStatus('이 기기에 저장됨, 전송 대기');
           });
         });
 
         // A failed compatibility read/write must not poison subsequent local saves.
         saveQueue.current=recovery.catch(()=>{});await recovery;
-      }catch(failure){const message=failure instanceof Error?failure.message:'클라우드 저장을 완료하지 못했습니다.';syncError.current=message;setError(message);setStatus('이 기기에 저장됨 · 클라우드 재시도 필요');}
+      }catch(failure){const message=failure instanceof Error?failure.message:'클라우드 저장을 완료하지 못했습니다.';syncError.current=message;setError(message);setStatus('이 기기에 저장됨, 클라우드 재시도 필요');}
     }finally{syncing.current=false;
 
 if(recovered)queueMicrotask(()=>void syncNow());}
@@ -227,12 +227,12 @@ return;}
       try{
         const written=await writeLocal(targetNamespace,data,recordRef.current?.localVersion||0);
         recordRef.current=written;channelRef.current?.postMessage({version:written.localVersion});
-        setStatus(cloudConfigured?'이 기기에 저장됨 · 전송 대기':'이 기기에 저장됨');scheduleSync();
+        setStatus(cloudConfigured?'이 기기에 저장됨, 전송 대기':'이 기기에 저장됨');scheduleSync();
       }catch(e){
-        if(e instanceof LocalConflict){try{await checkpoint(targetNamespace,dataRef.current!,'다른 창과 충돌 · 현재 원고');}catch{setError('충돌 원고를 이력에 저장하지 못했습니다. ZIP으로 보관하세요.');}
+        if(e instanceof LocalConflict){try{await checkpoint(targetNamespace,dataRef.current!,'다른 창과 충돌, 현재 원고');}catch{setError('충돌 원고를 이력에 저장하지 못했습니다. ZIP으로 보관하세요.');}
 
 showConflict({local:dataRef.current!,remote:e.remote.data,remoteLocalVersion:e.remote.localVersion});}
-        else {setError('기기 저장 실패: 저장 공간과 브라우저 설정을 확인하세요.');setStatus('저장 실패 · 백업 필요');}
+        else {setError('기기 저장 실패: 저장 공간과 브라우저 설정을 확인하세요.');setStatus('저장 실패, 백업 필요');}
       }finally{pending.current--;}
     });
   },[scheduleSync,setCurrent,showConflict]);
@@ -301,7 +301,7 @@ if(timer.current)clearTimeout(timer.current);};
       const remote=await db.workspaces.get(namespace);
 
 if(!remote||remote.localVersion<=(recordRef.current?.localVersion||0))return;
-      recordRef.current=remote;setCurrent(remote.data);setEpoch(x=>x+1);setStatus(cloudConfigured?'이 기기에 저장됨 · 전송 대기':'이 기기에 저장됨');
+      recordRef.current=remote;setCurrent(remote.data);setEpoch(x=>x+1);setStatus(cloudConfigured?'이 기기에 저장됨, 전송 대기':'이 기기에 저장됨');
     };
 
     const onUnload=(e:BeforeUnloadEvent)=>{if(pending.current||conflictRef.current){e.preventDefault();e.returnValue='';}};
@@ -320,7 +320,7 @@ if(remote&&local&&remote.version!==local.cloudVersion){const next={...local,data
     };
 
     window.addEventListener('beforeunload',onUnload);window.addEventListener('online',reconnect);window.addEventListener('focus',reconnect);
-    const offline=()=>setStatus('연결 끊김 · 이 기기에 저장됨');window.addEventListener('offline',offline);
+    const offline=()=>setStatus('연결 끊김, 이 기기에 저장됨');window.addEventListener('offline',offline);
     let subscription:ReturnType<ReturnType<typeof cloud>['channel']>|null=null;
 
     if(cloudConfigured&&user)subscription=cloud().channel(`workspace:${user}`).on('postgres_changes',{event:'UPDATE',schema:'public',table:'workspaces',filter:`owner_id=eq.${user}`},()=>void reconnect()).subscribe();
@@ -358,7 +358,7 @@ if(subscription)void cloud().removeChannel(subscription);};
 if(!current)throw new Error('원고가 없습니다.');
     let history=await listRevisions(namespace);
 
-    if(conflictRef.current)history=[{id:uid(),namespace,createdAt:new Date().toISOString(),label:'충돌 중 · 다른 원고',data:conflictRef.current.remote},...history].slice(0,50);
+    if(conflictRef.current)history=[{id:uid(),namespace,createdAt:new Date().toISOString(),label:'충돌 중, 다른 원고',data:conflictRef.current.remote},...history].slice(0,50);
 
     if(cloudConfigured){for(const meta of new Map([...current.assets,...history.flatMap(r=>r.data.assets)].map(a=>[a.id,a])).values()){
       if(!(await db.assets.get([namespace,meta.id]))){const {data:blob,error}=await cloud().storage.from('private-assets').download(`${user}/${meta.id}`);
@@ -451,7 +451,7 @@ if(remote.length!==backup.length||remote.some((v,i)=>v!==backup[i]))throw new Er
     await db.transaction('rw',db.assets,db.revisions,async()=>{
       for(const asset of parsed.assets)await db.assets.put({...asset,namespace});
 
-      for(const revision of parsed.revisions)await db.revisions.put({...revision,id:uid(),namespace,label:`가져온 이력 · ${revision.label}`});
+      for(const revision of parsed.revisions)await db.revisions.put({...revision,id:uid(),namespace,label:`가져온 이력: ${revision.label}`});
       const all=await db.revisions.where('namespace').equals(namespace).sortBy('createdAt');
 
 if(all.length>50)await db.revisions.bulkDelete(all.slice(0,all.length-50).map(r=>r.id));
@@ -636,7 +636,7 @@ return prepared.documentIds;
     const c=conflictRef.current;
 
 if(!c)return;
-    await checkpoint(namespace,c.local,'충돌 해결 전 · 기기 원고');await checkpoint(namespace,c.remote,'충돌 해결 전 · 다른 원고');
+    await checkpoint(namespace,c.local,'충돌 해결 전, 기기 원고');await checkpoint(namespace,c.remote,'충돌 해결 전, 다른 원고');
     const row=await db.workspaces.get(namespace);
 
 if(!row)throw new Error('기기 원고가 없습니다.');

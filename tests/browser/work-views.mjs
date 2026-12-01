@@ -213,7 +213,7 @@ if(response.ok)break;}catch{}
   const info=studio.getByRole('dialog',{name:'작품 정보',exact:true});
 
   await info.waitFor();
-  assert.match(await info.locator('.work-public-state').innerText(),/^공개 서재에 게시 중 · .+ 판본\s+조회 1,234\s+최근 7일 56$/);
+  assert.match(await info.locator('.work-public-state').innerText(),/^공개 서재에 게시 중, .+ 판본\s+조회 1,234\s+최근 7일 56$/);
   assert.deepEqual(await info.locator('.work-public-state .chip').allInnerTexts(),['조회 1,234','최근 7일 56']);
   await studio.screenshot({path:resolve(output,`info-${width}.png`)});
 

@@ -16,5 +16,5 @@ return()=>URL.revokeObjectURL(url);},[file]);
 
   if(!file||!href)return null;
 
-  return <div className="download-ready" role="status"><strong>파일 준비 완료</strong><a className="button primary" href={href} download={file.name}>파일 저장 · {file.name}</a></div>;
+  return <div className="download-ready" role="status"><strong>파일 준비 완료</strong><a className="button primary" href={href} download={file.name}>파일 저장: {file.name}</a></div>;
 }

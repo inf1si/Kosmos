@@ -185,8 +185,8 @@ try {
     const publish = () => dialog().getByRole('button', { name: '자기소개 공개', exact: true });
     assert.equal(await publish().isDisabled(), true);
     const draft = { name: '합성 필명', bio: '개인 소개의 **첫 문단**.\n같은 문단의 다음 줄.\n\n둘째 문단입니다. <script>window.profileInjected=true</script>\n' + '긴글'.repeat(150) + '\n\n- 첫 목록\n- [둘째 링크](https://example.com/profile)\n\n> 인용한 문장\n\n[나쁜 링크](javascript:window.profileInjected=true)' };
-    await dialog().getByLabel('이름 · 필명', { exact: true }).fill(draft.name);
-    await dialog().getByLabel('소개 · 마크다운', { exact: true }).fill(draft.bio);
+    await dialog().getByLabel('이름 또는 필명', { exact: true }).fill(draft.name);
+    await dialog().getByLabel('소개 (마크다운)', { exact: true }).fill(draft.bio);
     await until(async () => { const record = await localDraft();
 
  return record && !record.dirty && record.data.authorProfile?.bio === draft.bio; }, 'private draft synced');
@@ -196,12 +196,12 @@ try {
     assert.equal(profileWrites, 0, 'typing never publishes');
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.locator('.studio-home').waitFor();await settings();
-    assert.equal(await dialog().getByLabel('소개 · 마크다운', { exact: true }).inputValue(), draft.bio);
+    assert.equal(await dialog().getByLabel('소개 (마크다운)', { exact: true }).inputValue(), draft.bio);
 
     for (const palette of ['violet', 'cassette', 'cyber']) for (const mode of ['light', 'dark']) for (const width of [1280, 360]) await capture(page, 'draft', palette, mode, width);
 
     // The settings pane scrolls, so it clips anything outside its box: the focus ring must fit inside it.
-    for (const width of [1280, 360]) for (const label of ['이름 · 필명', '소개 · 마크다운']) {
+    for (const width of [1280, 360]) for (const label of ['이름 또는 필명', '소개 (마크다운)']) {
         await page.setViewportSize({ width, height: 900 });
         const field = dialog().getByLabel(label, { exact: true });
 
@@ -251,9 +251,9 @@ try {
 
     failPublish = true;await publish().click();
     await dialog().getByRole('alert').waitFor();
-    assert.equal(profileWrites, 0);assert.equal(await dialog().getByLabel('소개 · 마크다운', { exact: true }).inputValue(), draft.bio);
+    assert.equal(profileWrites, 0);assert.equal(await dialog().getByLabel('소개 (마크다운)', { exact: true }).inputValue(), draft.bio);
     failPublish = false;await publish().click();
-    await dialog().getByText(/^공개된 내용과 같습니다 · \d{4}\. \d{1,2}\. \d{1,2}\. 공개$/).waitFor();
+    await dialog().getByText(/^공개된 내용과 같습니다, \d{4}\. \d{1,2}\. \d{1,2}\. 공개$/).waitFor();
     assert.equal(profileWrites, 1);
     assert.equal(await dialog().getByRole('button', { name: '공개 내용 갱신', exact: true }).isDisabled(), true);
     await publicPage.reload({ waitUntil: 'domcontentloaded' });
@@ -277,13 +277,13 @@ try {
     }
 
     const changed = draft.bio + '\n\n아직 공개하지 않은 수정.';
-    await dialog().getByLabel('소개 · 마크다운', { exact: true }).fill(changed);
-    await dialog().getByText(/^공개된 소개와 다른 초안입니다 · \d{4}\. \d{1,2}\. \d{1,2}\. 공개$/).waitFor();
+    await dialog().getByLabel('소개 (마크다운)', { exact: true }).fill(changed);
+    await dialog().getByText(/^공개된 소개와 다른 초안입니다, \d{4}\. \d{1,2}\. \d{1,2}\. 공개$/).waitFor();
     await publicPage.reload({ waitUntil: 'domcontentloaded' });
     await publicPage.getByRole('heading', { name: draft.name, exact: true }).waitFor();
     assert.equal((await publicPage.locator('main').innerText()).includes('아직 공개하지 않은 수정.'), false);
     await dialog().getByRole('button', { name: '공개 내용 갱신', exact: true }).click();
-    await dialog().getByText(/^공개된 내용과 같습니다 · \d{4}\. \d{1,2}\. \d{1,2}\. 공개$/).waitFor();
+    await dialog().getByText(/^공개된 내용과 같습니다, \d{4}\. \d{1,2}\. \d{1,2}\. 공개$/).waitFor();
     await publicPage.reload({ waitUntil: 'domcontentloaded' });
     await publicPage.getByText('아직 공개하지 않은 수정.', { exact: false }).waitFor();
     const confirmBox = () => dialog().getByRole('group', { name: '공개 취소 확인' });
@@ -292,10 +292,10 @@ try {
     assert.equal(await confirmBox().getByRole('button', { name: '그대로 두기' }).evaluate(n => n === document.activeElement), true, 'keep focused by default');
     await confirmBox().getByRole('button', { name: '그대로 두기' }).click();
     assert.equal(await confirmBox().count(), 0);
-    await dialog().getByText(/^공개된 내용과 같습니다 · /).waitFor();
+    await dialog().getByText(/^공개된 내용과 같습니다, /).waitFor();
     await publicPage.reload({ waitUntil: 'domcontentloaded' });
     await publicPage.getByText('아직 공개하지 않은 수정.', { exact: false }).waitFor();
-    await dialog().getByLabel('소개 · 마크다운', { exact: true }).fill(changed + ' 더 고친 초안');
+    await dialog().getByLabel('소개 (마크다운)', { exact: true }).fill(changed + ' 더 고친 초안');
 
     for (const width of [1280, 360]) {
         // Open the confirmation at each width so the pane scrolls as it would for a reader of that width.
@@ -312,12 +312,12 @@ try {
         for (const palette of ['violet', 'cassette', 'cyber']) for (const mode of ['light', 'dark']) await capture(page, 'withdraw-confirm', palette, mode, width);
     }
 
-    await dialog().getByLabel('소개 · 마크다운', { exact: true }).fill(changed);
+    await dialog().getByLabel('소개 (마크다운)', { exact: true }).fill(changed);
     await confirmBox().getByText('초안은 남습니다.', { exact: false }).waitFor();
     await confirmBox().getByRole('button', { name: '공개 취소', exact: true }).click();
     await dialog().getByText('공개된 자기소개가 없습니다.', { exact: true }).waitFor();
     assert.equal(await confirmBox().count(), 0);
-    assert.equal(await dialog().getByLabel('소개 · 마크다운', { exact: true }).inputValue(), changed);
+    assert.equal(await dialog().getByLabel('소개 (마크다운)', { exact: true }).inputValue(), changed);
     await publicPage.reload({ waitUntil: 'domcontentloaded' });
     await publicPage.getByText('자기소개를 등록하지 않았습니다.', { exact: true }).waitFor();
     await page.keyboard.press('Escape');
@@ -333,7 +333,7 @@ try {
     const notesSettings = page.locator('.notes-tools').getByRole('button', { name: '설정', exact: true });
     await notesSettings.click();
     await dialog().locator('.settings-nav').getByRole('button', { name: '자기소개', exact: true }).click();
-    assert.equal(await dialog().getByLabel('소개 · 마크다운', { exact: true }).inputValue(), changed);
+    assert.equal(await dialog().getByLabel('소개 (마크다운)', { exact: true }).inputValue(), changed);
     await page.keyboard.press('Escape');
     await page.waitForFunction(el => el === document.activeElement, await notesSettings.elementHandle());
     assert.equal(await notesSettings.evaluate(el => el === document.activeElement), true);

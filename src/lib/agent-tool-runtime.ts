@@ -67,7 +67,7 @@ return meta?[{id:meta.id,name:meta.name}]:[];});};
   if(name==='meaning_search'){
     const {query,everywhere}=z.object({query:z.string().trim().min(1).max(2000),everywhere:z.boolean()}).parse(input),docs=[...agentDocuments(live),...everywhere?library():[]];
     const index=await indexMeaning(run.owner_id,run.workspace_id,docs,agentLiveIds(state)),result=await searchMeaning(run.owner_id,docs,query);
-    await recordAgentEvent(run,{id:callId,title:'의미 검색',detail:[query,everywhere&&'다른 작품·노트 포함',index.indexed&&`새로 색인한 문서 ${index.indexed}개`,index.waiting&&`색인 대기 ${index.waiting}개`,`임베딩 토큰 ${index.tokens+result.tokens}`].filter(Boolean).join(' · '),sources:[...new Map(result.passages.map(p=>[p.id,{id:p.id,title:p.title}])).values()].slice(0,10)});
+    await recordAgentEvent(run,{id:callId,title:'의미 검색',detail:[query,everywhere&&'다른 작품과 노트 포함',index.indexed&&`새로 색인한 문서 ${index.indexed}개`,index.waiting&&`색인 대기 ${index.waiting}개`,`임베딩 토큰 ${index.tokens+result.tokens}`].filter(Boolean).join(', '),sources:[...new Map(result.passages.map(p=>[p.id,{id:p.id,title:p.title}])).values()].slice(0,10)});
     const places=everywhere?new Map(library().map(d=>[d.id,d.place])):new Map<string,string>();
 
     return {passages:result.passages.map(p=>({...p,...places.has(p.id)&&{place:places.get(p.id),readOnly:true}})),...index.waiting&&{waiting:index.waiting,note:'아직 색인하지 못한 문서가 있다. 같은 검색을 다시 부르면 이어서 색인한다.'}};
@@ -85,16 +85,16 @@ return meta?[{id:meta.id,name:meta.name}]:[];});};
     if(file.error||!file.data)throw new Error('이미지 파일을 내려받지 못했습니다.');
     const bytes=new Uint8Array(await file.data.arrayBuffer()),type=transcribeType(bytes);
 
-    if(!type||type==='application/pdf')throw new Error('PNG·JPEG·WebP 이미지만 읽을 수 있습니다.');
+    if(!type||type==='application/pdf')throw new Error('PNG, JPEG, WebP 이미지만 읽을 수 있습니다.');
     const result=await transcribeFile(bytes,type);
-    await recordAgentEvent(run,{id:callId,title:'이미지 읽기',detail:`${doc.title} · ${image.name}`,sources:[{id:doc.id,title:doc.title}]});
+    await recordAgentEvent(run,{id:callId,title:'이미지 읽기',detail:`${doc.title}: ${image.name}`,sources:[{id:doc.id,title:doc.title}]});
 
     return {id,name:image.name,document:{id:doc.id,title:doc.title},text:result.text,...result.truncated&&{truncated:true}};
   }
 
   if(name==='library_search'){
     const {query,offset}=z.object({query:z.string(),offset:z.number().int().min(0)}).parse(input),docs=library(),places=new Map(docs.map(d=>[d.id,d.place]));
-    await recordAgentEvent(run,{id:callId,title:'다른 작품·노트 검색',detail:query||'문서 목록'});
+    await recordAgentEvent(run,{id:callId,title:'다른 작품과 노트 검색',detail:query||'문서 목록'});
     const result=agentSearch(docs,query,offset);
 
     return {...result,documents:result.documents.map(d=>({...d,place:places.get(d.id),readOnly:true}))};
@@ -104,7 +104,7 @@ return meta?[{id:meta.id,name:meta.name}]:[];});};
     const {id,offset,length}=z.object({id:z.uuid(),offset:z.number().int().min(0),length:z.number().int().min(1).max(50000)}).parse(input),own=available.find(d=>d.id===id),other=own?undefined:library().find(d=>d.id===id),doc=own||other;
 
     if(!doc)throw new Error('자료를 찾지 못했습니다. 휴지통에 있거나 지워진 문서일 수 있습니다.');
-    await recordAgentEvent(run,{id:callId,title:other?'다른 자료 읽기':'문서 읽기',detail:other?`${other.place} · ${doc.title}`:doc.title,sources:[{id:doc.id,title:doc.title}]});
+    await recordAgentEvent(run,{id:callId,title:other?'다른 자료 읽기':'문서 읽기',detail:other?`${other.place}: ${doc.title}`:doc.title,sources:[{id:doc.id,title:doc.title}]});
 
     const images=attachments(doc.id);
 
@@ -128,14 +128,14 @@ return meta?[{id:meta.id,name:meta.name}]:[];});};
 
   if(name==='references'){
     const {id}=z.object({id:z.uuid()}).parse(input),result=agentReferences(state,id);
-    await recordAgentEvent(run,{id:callId,title:'연결 찾기',detail:`${result.title} · 나가는 연결 ${result.outgoing.length}개 · 들어오는 연결 ${result.incoming.length}개`,sources:[{id:result.id,title:result.title}]});
+    await recordAgentEvent(run,{id:callId,title:'연결 찾기',detail:`${result.title}, 나가는 연결 ${result.outgoing.length}개, 들어오는 연결 ${result.incoming.length}개`,sources:[{id:result.id,title:result.title}]});
 
     return result;
   }
 
   if(name==='validate'){
     const result=agentValidate(state,run.snapshot,run.operations);
-    await recordAgentEvent(run,{id:callId,title:'변경 점검',detail:result.issues.length?result.issues.map(i=>`${i.title}: ${i.issue}`).join('\n'):`문서 ${result.checked}개 · 문제 없음`});
+    await recordAgentEvent(run,{id:callId,title:'변경 점검',detail:result.issues.length?result.issues.map(i=>`${i.title}: ${i.issue}`).join('\n'):`문서 ${result.checked}개, 문제 없음`});
 
     return result;
   }
@@ -183,7 +183,7 @@ return meta?[{id:meta.id,name:meta.name}]:[];});};
     if(wikiMissing(result.error))throw new Error('위키 저장소가 아직 준비되지 않았습니다.');
 
     if(result.error)throw new Error('위키를 저장하지 못했습니다.');
-    await recordAgentEvent(run,{id:callId,title:write.id?'위키 고침':'위키 정리',detail:`${wikiCategoryNames[write.category]} · ${write.title}`,sources:sources.map(source=>({id:source!.id,title:source!.title}))});
+    await recordAgentEvent(run,{id:callId,title:write.id?'위키 고침':'위키 정리',detail:`${wikiCategoryNames[write.category]}: ${write.title}`,sources:sources.map(source=>({id:source!.id,title:source!.title}))});
 
     return {saved:true,id};
   }

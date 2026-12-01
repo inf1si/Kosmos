@@ -43,7 +43,7 @@ if(++depth>MAX_DOCUMENT_DEPTH)return [`하위 문서는 ${MAX_DOCUMENT_DEPTH}단
       if(current.parentId===null)break;
       current=nodes.get(current.parentId);
 
-      if(!current||current.sectionId!==n.sectionId)return ['상위 문서·폴더의 위치를 확인하세요.'];
+      if(!current||current.sectionId!==n.sectionId)return ['상위 문서, 폴더의 위치를 확인하세요.'];
     }
   }
 

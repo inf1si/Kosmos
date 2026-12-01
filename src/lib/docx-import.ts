@@ -146,7 +146,7 @@ if(t)body+=`<span data-kosmos-note="${esc(t)}"></span>`;}
           else if(r.name==='w:pict'){const img=find(r,'v:imagedata');
 
 if(img)body+=await image(img.attribs['r:id']);}
-          else if(r.name==='w:object')warn(`${key}: 삽입 개체(수식·차트 등)는 가져오지 않습니다.`);
+          else if(r.name==='w:object')warn(`${key}: 삽입 개체(수식, 차트 등)는 가져오지 않습니다.`);
         }
 
         if(!body)continue;

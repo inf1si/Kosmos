@@ -24,7 +24,7 @@ type Drop = {id:string;edge:'before'|'inside'|'after';to:DocumentDestination;err
 
 type Drag = {id:string;startX:number;startY:number;x:number;y:number;active:boolean;drop?:Drop};
 
-const labels={scene:'원고',wiki:'설정 문서',memo:'메모 · 리서치'};
+const labels={scene:'원고',wiki:'설정 문서',memo:'메모와 리서치'};
 
 const menuClose=(keep:{current:boolean})=>(e:Event)=>{if(keep.current){e.preventDefault();keep.current=false;}};
 
@@ -207,7 +207,7 @@ return {sectionId:parent.sectionId,parentId:parent.id};
 
   const moveNode=dialog?.type==='move'?nodes.get(dialog.id):undefined,excluded=moveNode?descendantsOf(nav,moveNode.id):new Set<string>();
   const targets:{value:string;label:string}[]=[];
-  const collect=(sectionId:string,parentId:string|null,trail:string)=>{for(const n of childNodes(parentId,sectionId)){if(excluded.has(n.id))continue;const path=`${trail} / ${title(n)}`;targets.push({value:`node:${n.id}`,label:`${n.type==='folder'?'폴더':noun} · ${path}`});collect(sectionId,n.id,path);}};
+  const collect=(sectionId:string,parentId:string|null,trail:string)=>{for(const n of childNodes(parentId,sectionId)){if(excluded.has(n.id))continue;const path=`${trail} / ${title(n)}`;targets.push({value:`node:${n.id}`,label:`${n.type==='folder'?'폴더':noun}: ${path}`});collect(sectionId,n.id,path);}};
 
   if(moveNode)for(const section of nav.sections){targets.push({value:`section:${section.id}`,label:section.title});collect(section.id,null,section.title);}
 
@@ -232,7 +232,7 @@ if(!node&&!section)return [];
 
     if(node){
       if(node.type==='document'&&!noteView)entries.push({key:'beside',label:'옆에서 열기',icon:<Columns2 size={15}/>,run:()=>onOpen(node.id,true)});
-      entries.push({key:'move',label:'이동 · 순서 변경',icon:<GripVertical size={15}/>,disabled:readonly,divider:true,run:form({type:'move',id:node.id})});
+      entries.push({key:'move',label:'이동과 순서 변경',icon:<GripVertical size={15}/>,disabled:readonly,divider:true,run:form({type:'move',id:node.id})});
 
       for(const direction of [-1,1] as const)entries.push({key:`order${direction}`,label:direction<0?'위로 옮기기':'아래로 옮기기',icon:direction<0?<ArrowUp size={15}/>:<ArrowDown size={15}/>,disabled:readonly||!siblingDestination(work,node.id,direction),run:()=>{mutate(latest=>{const next=siblingDestination(latest,node.id,direction);
 

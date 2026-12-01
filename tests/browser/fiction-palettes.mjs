@@ -97,7 +97,7 @@ try {
             assert.ok(gap >= 2, `visor clears the cover title (${gap}px)`);
 
             // Cortana: the work number sits in a circuit hologram box and an AI chip is slotted into the cover armour.
-            assert.equal(await page.locator('.book-category').first().textContent(), '01 · 소설');
+            assert.equal(await page.locator('.book-category').first().textContent(), '01 소설');
             assert.match(await style(page, '.book-category .book-no', 'backgroundImage'), /svg/, 'circuit work number');
             assert.equal(await style(page, '.book-category .book-dot', 'display'), 'none');
             assert.match(await pseudo(page, '.book-cover>span:last-child', '::after', 'backgroundImage'), /svg/, 'AI chip on the cover');

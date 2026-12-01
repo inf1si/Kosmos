@@ -238,7 +238,7 @@ return paragraph;})).run();
       }
 
       close();
-    }catch{close();setNotice('클립보드 권한을 확인하거나 Ctrl/Cmd+C·X·V를 사용하세요.');}
+    }catch{close();setNotice('클립보드 권한을 확인하거나 Ctrl/Cmd+C, X, V를 사용하세요.');}
   }
 
   return <>

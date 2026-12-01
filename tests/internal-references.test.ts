@@ -200,9 +200,9 @@ test('PostgreSQL publisher removes every private reference before storage/respon
 test('reference place lines do not repeat a kind that already starts the path',()=>{
   assert.equal(referencePlace({category:'노트',path:'노트'}),'노트');
   assert.equal(referencePlace({category:'노트',path:'노트 / 자료 폴더 / 하위 자료'}),'노트 / 자료 폴더 / 하위 자료');
-  assert.equal(referencePlace({category:'노트 폴더',path:'노트 / 자료 폴더'}),'노트 폴더 · 노트 / 자료 폴더');
-  assert.equal(referencePlace({category:'원고',path:'먼 별의 항구 / 원고 / 제1부'}),'원고 · 먼 별의 항구 / 원고 / 제1부');
-  assert.equal(referencePlace({category:'노트',path:'노트북 / 자료'}),'노트 · 노트북 / 자료');
+  assert.equal(referencePlace({category:'노트 폴더',path:'노트 / 자료 폴더'}),'노트 폴더: 노트 / 자료 폴더');
+  assert.equal(referencePlace({category:'원고',path:'먼 별의 항구 / 원고 / 제1부'}),'원고: 먼 별의 항구 / 원고 / 제1부');
+  assert.equal(referencePlace({category:'노트',path:'노트북 / 자료'}),'노트: 노트북 / 자료');
 });
 
 test('@ results put title matches before items that only share a work or folder name',()=>{

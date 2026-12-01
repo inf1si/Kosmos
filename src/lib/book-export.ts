@@ -44,10 +44,10 @@ function loadFallbackFonts(font:BookOptions['font']){
     pending=(async()=>{
       const response=await fetch(`/book-fonts/${font}-fallback.zip`);
 
-      if(!response.ok)throw new Error('한자·기호 글꼴을 내려받지 못했습니다. 다시 시도하세요.');
+      if(!response.ok)throw new Error('한자와 기호 글꼴을 내려받지 못했습니다. 다시 시도하세요.');
       const zip=await JSZip.loadAsync(await response.arrayBuffer()),name=bookFonts[font].fallbackName,regular=zip.file(`${name}-Regular.ttf`),bold=zip.file(`${name}-Bold.ttf`);
 
-      if(!regular||!bold)throw new Error('한자·기호 글꼴 파일을 확인하세요.');
+      if(!regular||!bold)throw new Error('한자와 기호 글꼴 파일을 확인하세요.');
 
       return {regular:await regular.async('uint8array'),bold:await bold.async('uint8array')};
     })();
@@ -59,7 +59,7 @@ function loadFallbackFonts(font:BookOptions['font']){
 
 /** Every printed string with the document it comes from, so a missing character can be located. */
 function bookTexts(source:BookSource,options:BookOptions){
-  const texts:{place:string;text:string}[]=[{place:'책 제목·저자',text:`${options.title}${options.author}`}];
+  const texts:{place:string;text:string}[]=[{place:'책 제목과 저자',text:`${options.title}${options.author}`}];
 
   source.chapters.forEach((chapter,index)=>{
     const place=chapter.title||`${index+1}번째 문서`,parts=[chapter.title,chapter.section];

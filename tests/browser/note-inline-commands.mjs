@@ -148,7 +148,7 @@ try{
   await start();await page.keyboard.insertText('/이미지');await page.getByRole('listbox',{name:'노트 입력 명령'}).getByRole('option',{name:'이미지',exact:true}).waitFor();const [chooser]=await Promise.all([page.waitForEvent('filechooser'),page.keyboard.press('Enter')]);await chooser.setFiles({name:'synthetic.png',mimeType:'image/png',buffer:picture});await editor().locator('.note-image img').waitFor();assert(await editor().locator('.note-image img').evaluate(el=>el.naturalWidth===20));await button('실행 취소').click();await editor().locator('.note-image').waitFor({state:'hidden'});await start();await page.keyboard.press('Shift+End');await page.keyboard.press('Backspace');
   await start();await page.keyboard.insertText('https://example.invalid/path');assert.equal(await page.getByRole('listbox',{name:'노트 입력 명령'}).count(),0);await page.keyboard.press('Home');await page.keyboard.press('Shift+End');await page.keyboard.press('Backspace');
   await selectParagraph(2);await page.keyboard.press('Alt+Enter');await page.getByRole('textbox',{name:'AI에게 질문',exact:true}).waitFor();
-  assert.equal((await page.locator('.note-ai-popover summary').innerText()).trim(),'선택한 글 · 6자');
+  assert.equal((await page.locator('.note-ai-popover summary').innerText()).trim(),'선택한 글, 6자');
   assert(await page.getByRole('textbox',{name:'AI에게 질문'}).evaluate(el=>el===document.activeElement));
   await chooseOption(page.getByRole('combobox',{name:'AI 질문 제공자'}), 'anthropic');
   await page.getByRole('textbox',{name:'AI에게 질문'}).fill('다듬어 줘');await button('AI 질문 보내기').click();await page.getByRole('textbox',{name:'적용할 AI 답변'}).waitFor();

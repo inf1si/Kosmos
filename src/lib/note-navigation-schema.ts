@@ -56,12 +56,12 @@ export function noteNavigationIssues(nav:NoteNavigation,ids:string[]):string[]{
 
   if(new Set(sections).size!==sections.length)return ['노트 섹션 ID가 중복됩니다.'];
 
-  if(resolved.nodes.some(n=>!sections.includes(n.sectionId)))return ['노트의 작업공간·섹션을 찾지 못했습니다.'];
+  if(resolved.nodes.some(n=>!sections.includes(n.sectionId)))return ['노트의 작업공간, 섹션을 찾지 못했습니다.'];
 
   if(new Set(resolved.nodes.map(n=>n.id)).size!==resolved.nodes.length)return ['노트 정리 ID가 중복됩니다.'];
   const placed=new Set(nav.nodes.filter(n=>n.type==='note').map(n=>n.id));
 
-  if(nav.spaces&&(nav.nodes.some(n=>!n.sectionId)||ids.some(id=>!placed.has(id))))return ['노트의 작업공간·섹션 소속을 확인하세요.'];
+  if(nav.spaces&&(nav.nodes.some(n=>!n.sectionId)||ids.some(id=>!placed.has(id))))return ['노트의 작업공간, 섹션 소속을 확인하세요.'];
 
   for(const space of spaces){const issues=navigationIssues(asDocumentNavigation(nav,space.id),ids);
 
