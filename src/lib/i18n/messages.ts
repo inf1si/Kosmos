@@ -10,13 +10,14 @@ export const ko={
   'header.studio':'집필실',
   'display.title':'화면',
   'theme.title':'테마',
-  'theme.trigger':'테마 · {name}',
+  'theme.trigger':'테마: {name}',
   'theme.option':'{name} 테마',
   'theme.toLight':'라이트 모드로 전환',
   'theme.toDark':'다크 모드로 전환',
   'language.label':'언어',
   'home.browse':'서재 둘러보기',
   'home.studio':'작가 집필실',
+  'home.count':'수록 작품 {count}편',
   'home.recent':'최근 공개',
   'footer.about':'자기소개',
   'footer.home':'홈',
@@ -28,8 +29,8 @@ export const ko={
   'book.published':'{date} 공개',
   'library.meta':'서재',
   'library.title':'수록 작품',
-  'library.count':'{count}',
-  'library.preview':'기기 내 미리보기 · 예시 작품을 포함합니다',
+  'library.count':'{count}편',
+  'library.preview':'예시 작품을 포함한 기기 내 미리보기',
   'library.sort':'정렬',
   'library.sortLabel':'서재 정렬',
   'library.sort.author':'작가 지정순',
@@ -67,7 +68,7 @@ export const ko={
   'reader.end':'여기까지 공개되었습니다.',
   'reader.works':'작품 목록',
   'reader.readWiki':'설정집 읽기',
-  'reader.edition':'공개 판본 · {date}',
+  'reader.edition':'{date} 공개 판본',
   'reader.setting':'설정',
   'reader.openSetting':'설정 문서 열기',
   'wiki.meta':'{title} 설정집',
@@ -87,8 +88,8 @@ export const ko={
   'privacy.title':'개인정보 및 데이터 이용 안내',
   'privacy.description':'Orbis Tertius의 원고 저장, Google Drive 백업, 선택적 AI 대화에 대한 데이터 이용 안내.',
   'privacy.back':'홈으로 돌아가기',
-  'title.template':'%s · Orbis Tertius',
-  'book.numberSeparator':' · ',
+  'title.template':'%s | Orbis Tertius',
+  'book.numberSeparator':' ',
 } satisfies Record<string,string>;
 
 export type MessageKey=keyof typeof ko;
@@ -109,6 +110,7 @@ export const en:Record<MessageKey,string>={
   'language.label':'Language',
   'home.browse':'Browse the library',
   'home.studio':'Writing studio',
+  'home.count':'{count} works',
   'home.recent':'Recently published',
   'footer.about':'About',
   'footer.home':'Home',
@@ -120,7 +122,7 @@ export const en:Record<MessageKey,string>={
   'book.published':'Published {date}',
   'library.meta':'Library',
   'library.title':'Works',
-  'library.count':'{count}',
+  'library.count':'({count})',
   'library.preview':'Local preview with sample works',
   'library.sort':'Sort',
   'library.sortLabel':'Sort works',
@@ -184,7 +186,7 @@ export const en:Record<MessageKey,string>={
 };
 
 /** English wording when `count` is exactly 1, for the keys whose general form is plural. */
-export const enSingular:Partial<Record<MessageKey,string>>={'wiki.count':'1 entry'};
+export const enSingular:Partial<Record<MessageKey,string>>={'wiki.count':'1 entry','home.count':'1 work'};
 
 /** Colour family names in English; Korean names stay with the options in theme-toggle. */
 export const paletteNamesEn={violet:'Violet',cassette:'Cassette',cyber:'Cyber',ink:'Ink',columbia:'Columbia',nasapunk:'NASApunk',diesel:'Diesel',noir:'Noir',forerunner:'Ruins',spartan:'117',redbook:'Red Book',silmaril:'Earendel',babel:'Babel',infinity:'Infinite',hitchhiker:'Hitchhiker',tron:'Grid',matrix:'Matrix',protoss:'Armada',tatooine:'Twin Suns',empire:'Empire',odyssey:'Odyssey',nostromo:'Mother',inquiry:'Inquiry',singularity:'Singularity',essence:'Essence',relic:'Relic',orbit:'Orbit'} as const;

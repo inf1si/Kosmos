@@ -60,7 +60,7 @@ try {
         let closing = false;
         page.on('pageerror', e => { if (!closing) errors.push(e.message); });
         await page.goto(`${base}/library`, { waitUntil: 'networkidle' });
-        await page.getByText('기기 내 미리보기 · 예시 작품을 포함합니다', { exact: true }).waitFor();
+        await page.getByText('예시 작품을 포함한 기기 내 미리보기', { exact: true }).waitFor();
         await page.locator('.book-list').waitFor();
         await page.evaluate(async data => new Promise((resolve, reject) => {
             const request = indexedDB.open('orbit-novel-studio-v1');

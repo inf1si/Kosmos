@@ -30,11 +30,11 @@ try {
         page.on('pageerror', error => errors.push(error.message));
         await page.goto(`${base}/library`, { waitUntil: 'domcontentloaded' });
         await page.locator('.book-list').waitFor();
-        await page.getByRole('button', { name: /^테마 · / }).click();
+        await page.getByRole('button', { name: /^테마: / }).click();
         const picker = page.getByRole('group', { name: '테마' });
         assert.deepEqual((await picker.getByRole('button').evaluateAll(list => list.map(b => b.getAttribute('aria-label')))).slice(12, 14), ['바벨 테마', '무한 테마']);
         await picker.getByRole('button', { name: '무한 테마' }).click();
-        assert.equal(await page.getByRole('button', { name: /^테마 · / }).getAttribute('aria-label'), '테마 · 무한');
+        assert.equal(await page.getByRole('button', { name: /^테마: / }).getAttribute('aria-label'), '테마: 무한');
         assert.equal(await page.evaluate(() => localStorage.getItem('orbis-palette')), 'infinity');
         await page.reload({ waitUntil: 'domcontentloaded' });
         await page.locator('.book-list').waitFor();
@@ -60,7 +60,7 @@ try {
         const shot = async name => { assert.ok(await overflow(page) <= 0, `${palette} ${name} ${mode} ${width}: no sideways scroll`); await page.screenshot({ path: `${output}/${palette}-${name}-${mode}-${width}.png` }); };
 
         await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-        await page.getByRole('button', { name: /^테마 · / }).waitFor();
+        await page.getByRole('button', { name: /^테마: / }).waitFor();
         await shot('home');
 
         await page.goto(`${base}/library`, { waitUntil: 'domcontentloaded' });

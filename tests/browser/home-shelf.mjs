@@ -1,5 +1,5 @@
 // Local preview only (dev server without Supabase variables): the home page shelf facts and latest work, and one public header.
-// Home shows the shelf count under the title ("수록 작품 N") and the most recently published work, which carries its own date; an empty shelf shows neither.
+// Home shows the shelf count under the title ("수록 작품 N편") and the most recently published work, which carries its own date; an empty shelf shows neither.
 // Home, about, privacy and the library share the same .public-header, and the home footer links 자기소개.
 // In English the count moves into the library link and the date stays on the latest work.
 import assert from 'node:assert/strict';
@@ -70,8 +70,7 @@ try {
         // The count stays under the title on its own; the date sits on the latest work.
         const count = page.locator('.home-count');
         await count.waitFor();
-        assert.equal(await count.textContent(), '수록 작품 2', 'the count of the whole shelf');
-        assert.equal(await count.locator('strong').textContent(), '2');
+        assert.equal(await count.textContent(), '수록 작품 2편', 'the count of the whole shelf, with its unit');
         const date = await page.evaluate(() => new Date('2026-11-20T09:00:00.000Z').toLocaleDateString('ko-KR'));
         const recent = page.getByRole('region', { name: '최근 공개' });
         assert.equal(await recent.locator('.book-actions > span').textContent(), `${date} 공개`, 'the latest work carries its date');
@@ -104,7 +103,7 @@ try {
         await context.addCookies([{ name: 'orbis-locale', value: 'en', url: base }]);
         await page.goto(`${base}/`, { waitUntil: 'networkidle' });
         await page.getByRole('link', { name: /^Browse the library/ }).waitFor();
-        assert.equal(await page.locator('.home-count').textContent(), 'Works 2', 'English: the count under the title');
+        assert.equal(await page.locator('.home-count').textContent(), '2 works', 'English: the count under the title');
         const recentEn = page.getByRole('region', { name: 'Recently published' });
         assert.equal(await recentEn.locator('.book-info h2').textContent(), '나중에 공개한 작품');
         const englishDate = await page.evaluate(() => new Date('2026-11-20T09:00:00.000Z').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }));

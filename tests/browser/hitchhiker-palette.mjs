@@ -33,13 +33,13 @@ try {
         page.on('pageerror', error => errors.push(error.message));
         await page.goto(`${base}/library`, { waitUntil: 'domcontentloaded' });
         await page.locator('.book-list').waitFor();
-        await page.getByRole('button', { name: /^테마 · / }).click();
+        await page.getByRole('button', { name: /^테마: / }).click();
         const picker = page.getByRole('group', { name: '테마' });
         const names = await picker.getByRole('button').evaluateAll(list => list.map(b => b.getAttribute('aria-label')));
         assert.equal(names[14], '히치하이커 테마');
         await page.screenshot({ path: `${output}/picker-1280.png` });
         await picker.getByRole('button', { name: '히치하이커 테마' }).click();
-        assert.equal(await page.getByRole('button', { name: /^테마 · / }).getAttribute('aria-label'), '테마 · 히치하이커');
+        assert.equal(await page.getByRole('button', { name: /^테마: / }).getAttribute('aria-label'), '테마: 히치하이커');
         assert.equal(await page.evaluate(() => localStorage.getItem('orbis-palette')), 'hitchhiker');
         await page.reload({ waitUntil: 'domcontentloaded' });
         await page.locator('.book-list').waitFor();
@@ -66,7 +66,7 @@ try {
         const shot = async name => { assert.ok(await overflow(page) <= 0, `${name} ${mode} ${width}: no sideways scroll`); await page.screenshot({ path: `${output}/hitchhiker-${name}-${mode}-${width}.png` }); };
 
         await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-        await page.getByRole('button', { name: /^테마 · / }).waitFor();
+        await page.getByRole('button', { name: /^테마: / }).waitFor();
         assert.notEqual(await page.locator('header').first().evaluate(el => getComputedStyle(el, '::after').content), 'none', 'towel under the home header');
         await shot('home');
 

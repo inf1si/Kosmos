@@ -32,14 +32,17 @@ test('every language fills every slot it is given', () => {
   assert.deepEqual(Object.keys(en).sort(), Object.keys(ko).sort());
 });
 
-test('English text uses no middle dots', () => {
-  for (const [key, text] of Object.entries(en)) assert.doesNotMatch(text, /·/, key);
+test('Public text uses no middle dots in either language', () => {
+  for (const [key, text] of [...Object.entries(ko), ...Object.entries(en)]) assert.doesNotMatch(text, /·/, key);
 });
 
-test('Counts are bare numbers and dates name what they date', () => {
+test('Counts keep their unit and dates name what they date', () => {
   assert.equal(translator('en').t('wiki.count', { count: 1 }), '1 entry');
   assert.equal(translator('en').t('wiki.count', { count: 3 }), '3 entries');
-  assert.equal(translator('ko').t('library.count', { count: 5 }), '5');
+  assert.equal(translator('ko').t('library.count', { count: 5 }), '5편');
+  assert.equal(translator('ko').t('home.count', { count: 5 }), '수록 작품 5편');
+  assert.equal(translator('en').t('home.count', { count: 1 }), '1 work');
+  assert.equal(translator('en').t('home.count', { count: 5 }), '5 works');
   assert.equal(translator('ko').t('book.published', { date: '2026. 12. 1.' }), '2026. 12. 1. 공개');
   assert.equal(translator('en').t('book.published', { date: 'Dec 1, 2026' }), 'Published Dec 1, 2026');
 });

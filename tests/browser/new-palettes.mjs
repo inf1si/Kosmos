@@ -31,13 +31,13 @@ try {
         await page.goto(`${base}/library`, { waitUntil: 'domcontentloaded' });
         await page.locator('.book-list').waitFor();
         // The header shows one button for the current family; the list opens in a popover.
-        const trigger = page.getByRole('button', { name: /^테마 · / });
-        assert.equal(await trigger.getAttribute('aria-label'), '테마 · 보라');
+        const trigger = page.getByRole('button', { name: /^테마: / });
+        assert.equal(await trigger.getAttribute('aria-label'), '테마: 보라');
         await trigger.click();
         const picker = page.getByRole('group', { name: '테마' });
         assert.deepEqual(await picker.getByRole('button').evaluateAll(list => list.map(b => b.getAttribute('aria-label'))), ['보라 테마', '카세트 테마', '사이버 테마', '잉크 테마', '컬럼비아 테마', '나사펑크 테마', '디젤 테마', '누아르 테마', '선조 유적 테마', '117 테마', '붉은 책 테마', '에아렌델 테마', '바벨 테마', '무한 테마', '히치하이커 테마', '그리드 테마', '매트릭스 테마', '황금함대 테마', '두 태양 테마', '제국 테마', '오디세이 테마', '마더 테마', '탐구 테마', '특이점 테마', '정수 테마', '고대 회로 테마', '궤도 테마']);
         await picker.getByRole('button', { name: '잉크 테마' }).click();
-        assert.equal(await page.getByRole('button', { name: /^테마 · / }).getAttribute('aria-label'), '테마 · 잉크', 'trigger follows the choice');
+        assert.equal(await page.getByRole('button', { name: /^테마: / }).getAttribute('aria-label'), '테마: 잉크', 'trigger follows the choice');
         assert.equal(await page.evaluate(() => document.documentElement.dataset.palette), 'ink');
         assert.equal(await picker.getByRole('button', { name: '잉크 테마' }).getAttribute('aria-pressed'), 'true');
         assert.equal(await page.evaluate(() => localStorage.getItem('orbis-palette')), 'ink');
@@ -73,7 +73,7 @@ try {
         const shot = async name => { assert.ok(await overflow(page) <= 0, `${palette} ${name} ${mode} ${width}: no sideways scroll`); await page.screenshot({ path: `${output}/${palette}-${name}-${mode}-${width}.png` }); };
 
         await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-        await page.getByRole('button', { name: /^테마 · / }).waitFor();
+        await page.getByRole('button', { name: /^테마: / }).waitFor();
 
         if (palette === 'columbia') assert.match(await page.locator('header').first().evaluate(el => getComputedStyle(el, '::after').maskImage), /conic-gradient/, 'pennant bunting on the home header');
         await shot('home');

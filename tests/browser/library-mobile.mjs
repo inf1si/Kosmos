@@ -56,7 +56,7 @@ try {
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`${base}/library`, { waitUntil: 'networkidle' });
-    await page.getByText('기기 내 미리보기 · 예시 작품을 포함합니다', { exact: true }).waitFor();
+    await page.getByText('예시 작품을 포함한 기기 내 미리보기', { exact: true }).waitFor();
     await page.locator('.book-list').waitFor();
     await page.evaluate(async data => {
         await new Promise((resolve, reject) => {

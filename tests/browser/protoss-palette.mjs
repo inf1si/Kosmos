@@ -39,12 +39,12 @@ try {
         page.on('pageerror', error => errors.push(error.message));
         await page.goto(`${base}/library`, { waitUntil: 'domcontentloaded' });
         await page.locator('.book-list').waitFor();
-        await page.getByRole('button', { name: /^테마 · / }).click();
+        await page.getByRole('button', { name: /^테마: / }).click();
         const picker = page.getByRole('group', { name: '테마' });
         const labels = await picker.getByRole('button').evaluateAll(list => list.map(b => b.getAttribute('aria-label')));
         assert.deepEqual(labels.slice(15, 18), ['그리드 테마', '매트릭스 테마', '황금함대 테마']);
         await picker.getByRole('button', { name: '황금함대 테마' }).click();
-        assert.equal(await page.getByRole('button', { name: /^테마 · / }).getAttribute('aria-label'), '테마 · 황금함대');
+        assert.equal(await page.getByRole('button', { name: /^테마: / }).getAttribute('aria-label'), '테마: 황금함대');
         assert.equal(await page.evaluate(() => localStorage.getItem('orbis-palette')), 'protoss');
         await page.reload({ waitUntil: 'domcontentloaded' });
         await page.locator('.book-list').waitFor();
@@ -71,7 +71,7 @@ try {
         const shot = async name => { assert.ok(await overflow(page) <= 0, `${name} ${mode} ${width}: no sideways scroll`); await page.screenshot({ path: `${output}/protoss-${name}-${mode}-${width}.png` }); };
 
         await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-        await page.getByRole('button', { name: /^테마 · / }).waitFor();
+        await page.getByRole('button', { name: /^테마: / }).waitFor();
         assert.match(await page.locator('header').first().evaluate(el => getComputedStyle(el, '::after').backgroundImage), /linear-gradient/, 'psionic seam under the home header');
         await shot('home');
 
@@ -87,7 +87,7 @@ try {
         assert.equal(await style(page, '.book-read', 'backgroundColor'), action[mode], 'main button colour');
         assert.equal(await style(page, '.book-read', 'borderTopColor'), gold[mode], 'gold frame on the main button');
         assert.equal(await style(page, '.book-read', 'borderTopLeftRadius'), '2px');
-        const trigger = page.getByRole('button', { name: /^테마 · / });
+        const trigger = page.getByRole('button', { name: /^테마: / });
         assert.equal(await trigger.evaluate(el => getComputedStyle(el).borderTopLeftRadius), '2px', 'header theme button takes the family shape');
 
         // The cover title stays inside the cover and below the crystal.
