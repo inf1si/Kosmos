@@ -21,7 +21,10 @@ test('every language fills every slot it is given', () => {
     // SAFETY: Object.keys of the Korean dictionary returns exactly its own keys, which define MessageKey.
     for (const key of Object.keys(ko) as MessageKey[]) {
       const text = t(key, vars);
-      assert.ok(text.trim(), `${locale} ${key} is empty`);
+
+      // The separator between a shelf number and the kind may be a plain space.
+      if (key !== 'book.numberSeparator') assert.ok(text.trim(), `${locale} ${key} is empty`);
+
       assert.doesNotMatch(text, /\{\w+\}/, `${locale} ${key} leaves a slot`);
     }
   }
@@ -29,10 +32,14 @@ test('every language fills every slot it is given', () => {
   assert.deepEqual(Object.keys(en).sort(), Object.keys(ko).sort());
 });
 
+test('English text uses no middle dots', () => {
+  for (const [key, text] of Object.entries(en)) assert.doesNotMatch(text, /·/, key);
+});
+
 test('English counts agree with the number; Korean keeps its wording', () => {
   assert.equal(translator('en').t('library.count', { count: 1 }), '1 work');
   assert.equal(translator('en').t('library.count', { count: 3 }), '3 works');
-  assert.equal(translator('en').t('home.facts', { count: 1, date: 'Dec 1, 2026' }), '1 work · Last published Dec 1, 2026');
+  assert.equal(translator('en').t('home.facts', { count: 1, date: 'Dec 1, 2026' }), '1 work, last published Dec 1, 2026');
   assert.equal(translator('ko').t('home.facts', { count: 2, date: '2026. 12. 1.' }), '수록 작품 2편 · 마지막 공개 2026. 12. 1.');
 });
 
@@ -43,8 +50,8 @@ test('Korean dates keep the form the pages used before', () => {
 });
 
 test('metadata follows the language', () => {
-  assert.equal(libraryDescription([], 'Ann', 'en'), 'The library of Ann.');
-  assert.equal(libraryDescription([], '', 'en'), 'A library of fiction and its world guides.');
+  assert.equal(libraryDescription([], 'Ann', 'en'), 'Ann’s library.');
+  assert.equal(libraryDescription([], '', 'en'), 'A library of fiction and its lore.');
   // SAFETY: pageMetadata always sets an openGraph object for a page without an article.
   const og = pageMetadata({ description: 'd', path: '/', locale: 'en' }).openGraph as { locale?: string };
   assert.equal(og.locale, 'en_US');
