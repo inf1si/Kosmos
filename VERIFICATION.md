@@ -1,5 +1,12 @@
 # 구현 검증
 
+## 2026-12-01 — 설정의 색 계열 견본 카드
+
+- 기준 main `baa5194`. 디자인 점검 업그레이드 A(사용자 선택 "세 가지 모두").
+- 새 브라우저 검사 [`palette-cards.mjs`](tests/browser/palette-cards.mjs)(기기 내 미리보기): 1280·360px에서 카드 27개 모두 아이콘, 카드 44px 이상, 가로 스크롤 0, **카세트** 카드를 누르면 `data-palette=cassette`·`aria-pressed`, 각 견본의 `--pub-*`·제목 글꼴 값이 그 계열을 루트에 적용했을 때와 같음(지금 계열과 무관). 기존 [`palette-picker-shapes.mjs`](tests/browser/palette-picker-shapes.mjs)(계열별 선택 모양)·`tron-matrix-palettes.mjs` 통과.
+- 쉰네 조합 설정 화면(1280·360)을 찍어 견본·선택 표시를 눈으로 비교, 카드 글자 대비 검사 미달 0. 나사펑크 점은 계열 모양대로 각진 것을 허용.
+- 미확인: 실제 휴대폰·Safari, CI·운영.
+
 ## 2026-12-01 — 디자인 점검 P1 수정
 
 - 기준 main `89986bb`. Impeccable·Hallmark 기준 디자인 점검(운영 사이트 공개 화면, 로컬 집필실)에서 나온 P1 세 건. 운영 서재 5편 모두 공개 설정 0개인데 설정집 링크가 보였고, 360px 집필실 탭 제목이 '실홈'처럼 잘리고 버튼 39개가 32px 미만이었다.

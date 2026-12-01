@@ -35,3 +35,21 @@
   .settings-row-control{margin-left:0;width:100%;justify-content:flex-start}
   .settings-row-control .select{width:100%}
 }
+
+/* 색 계열 as sample cards (2026-12). The grid keeps .segmented so each family's selected look (studio.css) still marks the current card. */
+.settings-row.wide{flex-direction:column;align-items:stretch}
+.settings-row.wide .settings-row-control{width:100%;margin-left:0;justify-content:flex-start}
+:root .segmented.palette-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;width:100%;padding:0;border:0;border-radius:0;background:none;font-family:inherit}
+:root .palette-grid button{display:flex;flex-direction:column;align-items:stretch;gap:6px;height:auto;min-width:0;padding:6px;border:1px solid var(--line);border-radius:var(--r-in,8px);background:var(--panel);color:var(--ink2);font-size:12px;text-align:left;white-space:normal}
+:root .palette-grid button:hover{border-color:var(--muted);color:var(--ink)}
+.palette-grid button[aria-pressed=true]{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand);color:var(--ink);font-weight:600}
+:where(.palette-sample){--pub-title:var(--pub-serif);--pub-title-weight:400}/* Families without their own title face use violet's; a nested sample would otherwise inherit the current family's. */
+.palette-sample{display:flex;align-items:flex-end;gap:4px;height:44px;padding:6px 8px;border:1px solid var(--pub-line);border-radius:calc(var(--r-in,8px) - 3px);background:var(--pub-paper);overflow:hidden}
+.palette-sample-title{margin-right:auto;font-family:var(--pub-title);font-weight:var(--pub-title-weight,400);font-size:18px;line-height:1;color:var(--pub-ink)}
+.palette-sample-dot{width:12px;height:12px;border-radius:50%;background:var(--pub-brand)}
+.palette-sample-dot.link{background:var(--pub-link)}
+.palette-name{display:flex;align-items:center;gap:6px;min-width:0;padding:0 2px}
+.palette-name>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.palette-name svg,.palette-name .palette-swatch{flex-shrink:0;width:14px;height:14px}
+.palette-name .palette-swatch{width:10px;height:10px}
+@media(max-width:700px){:root .segmented.palette-grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}}
