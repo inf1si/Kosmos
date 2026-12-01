@@ -1,5 +1,9 @@
 # 변경 기록
 
+## 2026-12-01 — 영어 홈 정보 배치
+
+- 영어 홈의 사실 줄(작품 수와 마지막 공개 날짜를 한 줄에 이은 문장)을 없앴다. 작품 수는 서재 링크(**Browse all N works**)에, 공개 날짜는 최근 작품 항목의 **Published 날짜**에 둔다. 700px 이하에서도 그 날짜가 버튼 위에 보인다. 서재 제목 **Works** 옆 개수는 숫자만. 한국어 화면은 그대로. [디자인 가이드](docs/design-guide.md) 7절, [화면 언어](docs/language.md).
+
 ## 2026-12-01 — 영어 문구 다듬기
 
 - 공개 화면 영어 문구를 번역체에서 영어 사이트 말투로 바꿨다(예: Opening the library. → Loading…, Where it appears → Appears in, World guide → Lore). 데이터 이용 안내 영어판도 짧은 영어 문장으로 다시 썼다(내용은 그대로).

@@ -1,5 +1,12 @@
 # 구현 검증
 
+## 2026-12-01 — 영어 홈 정보 배치
+
+- 기준 main `0f4f47f`(PR #150 병합 뒤). 사용자 질문: 가운뎃점 대신 모든 정보를 한 줄·한 곳에 넣어야 하는지, 다른 사이트를 참고할 것. Standard Ebooks·Clarkesworld·Lightspeed의 목록·작품 화면을 읽어 정보마다 따로 놓는 방식을 확인했다.
+- [`home-shelf.mjs`](tests/browser/home-shelf.mjs)에 영어 확인을 더해 1280·360px 통과: 두 작품일 때 **Browse all 2 works**, 사실 줄 없음, 최근 작품 날짜 `Published Nov 20, 2026`, 가로 스크롤 0. 한국어 확인은 그대로 통과. [`locale-switch.mjs`](tests/browser/locale-switch.mjs) 통과(서재 개수 `1`, 항목 날짜 `Published …`).
+- 단위 검사 371개·타입 검사·`oxlint .` 진단 0·문서 검사 통과. 영어 공개 6쪽 × 54조합 × 360·1280px 가로 넘침·화면 문구 가운뎃점 0.
+- 미확인: 운영 화면, CI.
+
 ## 2026-12-01 — 영어 문구 다듬기
 
 - 기준 main `b42cd68`(PR #149 병합 뒤). 사용자 지적: 영어가 번역체, 가운뎃점 구분이 싫음.

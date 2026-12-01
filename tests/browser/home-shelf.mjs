@@ -1,6 +1,7 @@
 // Local preview only (dev server without Supabase variables): the home page shelf facts and latest work, and one public header.
 // Home shows "수록 작품 N편 · 마지막 공개 <date>" and the most recently published work as a library entry; an empty shelf shows neither.
 // Home, about, privacy and the library share the same .public-header, and the home footer links 자기소개.
+// In English the count moves into the library link and the date stays on the latest work.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -93,6 +94,19 @@ try {
         await page.goto(`${base}/`, { waitUntil: 'networkidle' });
         await page.locator('footer').getByRole('link', { name: '자기소개', exact: true }).click();
         await page.waitForURL('**/about');
+
+        // English spreads the same facts: no facts line, the count in the library link, the date on the latest work.
+        await context.addCookies([{ name: 'orbis-locale', value: 'en', url: base }]);
+        await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+        await page.getByRole('link', { name: /^Browse all 2 works/ }).waitFor();
+        assert.equal(await page.locator('.home-facts').count(), 0, 'English: no facts line');
+        const recentEn = page.getByRole('region', { name: 'Recently published' });
+        assert.equal(await recentEn.locator('.book-info h2').textContent(), '나중에 공개한 작품');
+        const englishDate = await page.evaluate(() => new Date('2026-11-20T09:00:00.000Z').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }));
+        assert.equal(await recentEn.locator('.book-actions > span').textContent(), `Published ${englishDate}`);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${width}: English home has no horizontal scroll`);
+        await page.screenshot({ path: `${output}/home-en-${width}.png`, fullPage: true });
+        await context.clearCookies();
 
         // An empty shelf shows the title and links only.
         await storeWorkspace(page, { ...data, works: [] });
