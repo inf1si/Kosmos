@@ -446,4 +446,21 @@ html:has(.studio){background:var(--ground)}
   .doc-tab:not(.active) [role=tab]{position:absolute;inset:0;width:100%;color:transparent}
   .doc-tab:not(.active) .tab-close{display:none}
   :root .tab-close{width:28px;height:28px}
+  /* 더 보기: only the most used tools stay in one row; opening it wraps every tool onto extra rows instead of a side scroll. */
+  .editor-toolbar:not(.more-open)>:not([data-keep],.toolbar-end){display:none}
+  :root .editor-toolbar.more-open{flex-wrap:wrap;height:auto;min-height:48px;padding-top:6px;padding-bottom:6px;row-gap:4px}
+  .editor-toolbar.more-open>[data-more-tools]{background:var(--sel);color:var(--sel-ink)}
+  /* Opening keeps the first row as it was and adds the other tools below it. */
+  .editor-toolbar.more-open>[data-keep]{order:-3}.editor-toolbar.more-open>.toolbar-end{order:-2}
+  .editor-toolbar.more-open::before{content:"";order:-1;flex-basis:100%;height:0}
+  .editor-toolbar .toolbar-divider{display:none}
+  /* One row at 360px: no edge padding for the scroll arrows (nothing scrolls), AI 대화 as its icon. */
+  :root .editor-toolbar-frame .editor-toolbar{gap:0;padding-left:4px;padding-right:4px}
+  :root .editor-toolbar>.toolbar-end{gap:0;padding-left:0}.toolbar-end>.toolbar-divider{display:none}
+  :root .toolbar-end .toolbar-text-button{justify-content:center;width:36px;padding:0;gap:0;font-size:0}
+  :root .toolbar-end .toolbar-text-button{margin-left:0}:root .editor-toolbar .select{padding-left:6px;padding-right:6px}
+  .toolbar-end .char-count>svg{display:none}:root .tape-counter{margin-right:3px;font-size:12px;letter-spacing:0}
+  [data-palette=cassette] .toolbar-end .char-count,[data-palette=cyber] .toolbar-end .char-count{padding:0 6px}
 }
+.editor-toolbar>[data-more-tools]{display:none}
+@media(max-width:700px){.editor-toolbar>[data-more-tools]{display:inline-flex}}

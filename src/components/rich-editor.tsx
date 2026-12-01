@@ -5,7 +5,7 @@ import { documentTitle } from '@/lib/model';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import type { AnyExtension } from '@tiptap/core';
-import { Bold, Italic, Underline, Undo2, Redo2, AlignLeft, AlignCenter, Quote, Link2, MessageSquareText, Minus, Columns2, ChevronLeft, ChevronRight, ListChecks, ImagePlus, AtSign } from 'lucide-react';
+import { Bold, Italic, Underline, Undo2, Redo2, AlignLeft, AlignCenter, Quote, Link2, MessageSquareText, Minus, Columns2, ChevronLeft, ChevronRight, ListChecks, MoreHorizontal, ImagePlus, AtSign } from 'lucide-react';
 import { NovelDocument, RichNode, plainText, uid } from '@/lib/model';
 import { IconButton, Popover, type PopoverAnchor } from './primitives';
 import { WikiIcon } from './studio-icons';
@@ -46,6 +46,8 @@ export function RichEditor({doc,onChange,wiki,onWikiClick,readonly=false,heading
   const [{font,size},setPreferences]=useEditorPreferences();const [appPreferences]=useAppPreferences();const selectedFont=manuscriptFonts.find(f=>f.id===font)!;
   const toolbarRef=useRef<HTMLDivElement>(null);const [overflow,setOverflow]=useState({before:false,after:false});
   const [findSeed,setFindSeed]=useState('');
+  // Phones show the tools marked data-keep; 더 보기 unfolds the rest onto more rows (studio.css).
+  const [moreTools,setMoreTools]=useState(false);
   const [dialog,setDialog]=useState<'note'|'wiki'|null>(null);const [note,setNote]=useState('');const [target,setTarget]=useState(wiki[0]?.id||'');
   const [selection,setSelection]=useState<{from:number;to:number}>({from:0,to:0});const [,render]=useState(0);
   const scrollRef=useRef<HTMLDivElement>(null);const hideTimer=useRef<number|undefined>(undefined);const [preview,setPreview]=useState<{kind:'wiki'|'note'|'reference';id:string;top:number;left:number;reference?:InternalReference}|null>(null);
@@ -138,7 +140,7 @@ if(previewLocked.current)return;hideTimer.current=window.setTimeout(()=>setPrevi
   return <div className={`editor-shell ${manuscriptFontVariables}`} style={/* SAFETY: React forwards CSS custom properties whose values here are strings or numbers. */ {'--manuscript-size':`${size}px`,'--manuscript-font':selectedFont.family,...manuscriptLayoutStyle(appPreferences)} as React.CSSProperties}>
     <div className="editor-toolbar-frame">
     {overflow.before&&<div className="toolbar-scroll before"><IconButton label="이전 편집 도구" onClick={()=>toolbarRef.current?.scrollBy({left:-240,behavior:'smooth'})}><ChevronLeft size={16}/></IconButton></div>}
-    <div className="editor-toolbar" ref={toolbarRef}>
+    <div className={`editor-toolbar${moreTools?' more-open':''}`} ref={toolbarRef}>
       {/* On narrow screens CSS moves this group after the formatting tools, which are used more often on a phone. */}
       <div className="toolbar-type">
       <Select aria-label="본문 글꼴" value={font} onChange={value=>setPreferences({font:value})}>{manuscriptFonts.map(f=><option key={f.id} value={f.id}>{f.label}</option>)}</Select>
@@ -147,11 +149,11 @@ if(previewLocked.current)return;hideTimer.current=window.setTimeout(()=>setPrevi
       {!noteTools&&<ManuscriptSpacingControl editor={editor}/>}
       <span className="toolbar-divider"/>
       </div>
-      <IconButton label="실행 취소" disabled={!editor?.can().undo()||readonly} onClick={()=>editor?.chain().focus().undo().run()}><Undo2 size={16}/></IconButton>
+      <IconButton label="실행 취소" data-keep disabled={!editor?.can().undo()||readonly} onClick={()=>editor?.chain().focus().undo().run()}><Undo2 size={16}/></IconButton>
       <IconButton label="다시 실행" disabled={!editor?.can().redo()||readonly} onClick={()=>editor?.chain().focus().redo().run()}><Redo2 size={16}/></IconButton>
       <span className="toolbar-divider"/>
-      <IconButton label="굵게" aria-pressed={editor?.isActive('bold')} disabled={readonly} onClick={()=>editor?.chain().focus().toggleBold().run()}><Bold size={16}/></IconButton>
-      <IconButton label="기울임" aria-pressed={editor?.isActive('italic')} disabled={readonly} onClick={()=>editor?.chain().focus().toggleItalic().run()}><Italic size={16}/></IconButton>
+      <IconButton label="굵게" data-keep aria-pressed={editor?.isActive('bold')} disabled={readonly} onClick={()=>editor?.chain().focus().toggleBold().run()}><Bold size={16}/></IconButton>
+      <IconButton label="기울임" data-keep aria-pressed={editor?.isActive('italic')} disabled={readonly} onClick={()=>editor?.chain().focus().toggleItalic().run()}><Italic size={16}/></IconButton>
       <IconButton label="밑줄" aria-pressed={editor?.isActive('underline')} disabled={readonly} onClick={()=>editor?.chain().focus().toggleUnderline().run()}><Underline size={16}/></IconButton>
       <span className="toolbar-divider"/>
       <EditorFormatTools editor={editor} readonly={readonly}/>
@@ -166,11 +168,12 @@ if(!file||!editor)return;const position=captureEditorTarget(editor),imageSelecti
       <IconButton label="인용" disabled={readonly} onClick={()=>editor?.chain().focus().toggleBlockquote().run()}><Quote size={16}/></IconButton>
       <IconButton label="장면 구분선" disabled={readonly} onClick={()=>editor?.chain().focus().setHorizontalRule().run()}><Minus size={16}/></IconButton>
       <span className="toolbar-divider"/>
-      <IconButton label="각주 추가" disabled={readonly} onClick={e=>openDialog('note',e.currentTarget)}><MessageSquareText size={16}/></IconButton>
+      <IconButton label="각주 추가" data-keep disabled={readonly} onClick={e=>openDialog('note',e.currentTarget)}><MessageSquareText size={16}/></IconButton>
       <IconButton label={linkCopy.tool} disabled={readonly||!wiki.length} onClick={e=>openDialog('wiki',e.currentTarget)}><Link2 size={16}/></IconButton>
       <EditorWebLink editor={editor} readonly={readonly}/>
       <EditorSearch editor={editor} readonly={readonly} seed={findSeed}/>
       {references&&<button type="button" className="toolbar-text-button" aria-pressed={references.open} aria-label="글 참조와 백링크" onClick={references.onConnections}><AtSign size={15}/>참조</button>}
+      <IconButton label={moreTools?'편집 도구 접기':'편집 도구 더 보기'} data-keep data-more-tools aria-expanded={moreTools} onClick={()=>setMoreTools(open=>!open)}><MoreHorizontal size={16}/></IconButton>
       {(toolbarEnd||renderToolbarEnd)&&<div className="toolbar-end">{renderToolbarEnd?renderToolbarEnd(editor?statisticsSelection(editor.state.doc,editor.state.selection.from,editor.state.selection.to):null):toolbarEnd}</div>}
     </div>
     {overflow.after&&<div className="toolbar-scroll after"><IconButton label="다음 편집 도구" onClick={()=>toolbarRef.current?.scrollBy({left:240,behavior:'smooth'})}><ChevronRight size={16}/></IconButton></div>}
