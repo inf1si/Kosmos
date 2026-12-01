@@ -18,7 +18,7 @@ import './editor-content.css';
 export async function generateMetadata():Promise<Metadata>{
   const {locale,t}=await requestTranslator(),description=t('site.description');
 
-  return {metadataBase:new URL(siteUrl()),title:{default:SITE_NAME,template:`%s · ${SITE_NAME}`},icons:{icon:'/favicon.svg'},description,openGraph:{title:SITE_NAME,description,siteName:SITE_NAME,locale:locale==='en'?'en_US':'ko_KR',type:'website'},twitter:{card:'summary_large_image'},robots:siteRobots(),verification:SITE_VERIFICATION};
+  return {metadataBase:new URL(siteUrl()),title:{default:SITE_NAME,template:t('title.template')},icons:{icon:'/favicon.svg'},description,openGraph:{title:SITE_NAME,description,siteName:SITE_NAME,locale:locale==='en'?'en_US':'ko_KR',type:'website'},twitter:{card:'summary_large_image'},robots:siteRobots(),verification:SITE_VERIFICATION};
 }
 
 export default async function RootLayout({children}:{children:React.ReactNode}){const locale=await requestLocale();

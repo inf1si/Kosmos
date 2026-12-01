@@ -61,19 +61,20 @@ try {
         await page.getByRole('heading', { name: 'Works' }).waitFor();
         assert.match(await page.locator('.library-heading small').textContent(), /^Last published [A-Z][a-z]{2} \d{1,2}, \d{4}$/);
         assert.equal(await page.locator('.library-heading span').textContent(), '1 work');
-        assert.match(await page.title(), /^Library · /);
+        assert.equal(await page.title(), 'Library | Orbis Tertius');
+        assert.doesNotMatch(await page.locator('body').innerText(), /·/, 'no middle dots in English text');
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${width}: library has no horizontal scroll`);
 
         await page.goto(`${base}/read/${work}`, { waitUntil: 'networkidle' });
         await page.getByRole('button', { name: 'Reading settings' }).click();
-        await page.getByText('Text width').waitFor();
+        await page.getByText('Page width').waitFor();
         assert.match(await page.locator('.reading-font [role=combobox]').textContent(), /Gowun Batang/, 'typeface named in English');
         await page.keyboard.press('Escape');
-        assert.ok(await page.getByText('The published text ends here.').isVisible());
+        assert.ok(await page.getByText('End of the published text.').isVisible());
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${width}: reader has no horizontal scroll`);
 
         await page.goto(`${base}/wiki/${work}`, { waitUntil: 'networkidle' });
-        assert.ok(await page.getByText('Where it appears').isVisible());
+        assert.ok(await page.getByText('Appears in').isVisible());
         await page.goto(`${base}/privacy`, { waitUntil: 'networkidle' });
         assert.equal((await page.getByRole('heading', { level: 1 }).textContent()).replace(/\s+/g, ' '), 'Privacy and Data Use');
         assert.equal(await page.locator('meta[property="og:locale"]').getAttribute('content'), 'en_US');
