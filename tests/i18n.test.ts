@@ -22,8 +22,8 @@ test('every language fills every slot it is given', () => {
     for (const key of Object.keys(ko) as MessageKey[]) {
       const text = t(key, vars);
 
-      // The separator between a shelf number and the kind may be a plain space; English home has no facts line.
-      if (key !== 'book.numberSeparator' && !(locale === 'en' && key === 'home.facts')) assert.ok(text.trim(), `${locale} ${key} is empty`);
+      // The separator between a shelf number and the kind may be a plain space.
+      if (key !== 'book.numberSeparator') assert.ok(text.trim(), `${locale} ${key} is empty`);
 
       assert.doesNotMatch(text, /\{\w+\}/, `${locale} ${key} leaves a slot`);
     }
@@ -36,12 +36,12 @@ test('English text uses no middle dots', () => {
   for (const [key, text] of Object.entries(en)) assert.doesNotMatch(text, /·/, key);
 });
 
-test('English counts agree with the number; Korean keeps its wording', () => {
+test('Counts are bare numbers and dates name what they date', () => {
   assert.equal(translator('en').t('wiki.count', { count: 1 }), '1 entry');
   assert.equal(translator('en').t('wiki.count', { count: 3 }), '3 entries');
-  assert.equal(translator('en').t('home.browseAll', { count: 5 }), 'Browse all 5 works');
-  assert.equal(translator('en').t('home.facts', { count: 5, date: 'Nov 1, 2026' }), '');
-  assert.equal(translator('ko').t('home.facts', { count: 2, date: '2026. 12. 1.' }), '수록 작품 2편 · 마지막 공개 2026. 12. 1.');
+  assert.equal(translator('ko').t('library.count', { count: 5 }), '5');
+  assert.equal(translator('ko').t('book.published', { date: '2026. 12. 1.' }), '2026. 12. 1. 공개');
+  assert.equal(translator('en').t('book.published', { date: 'Dec 1, 2026' }), 'Published Dec 1, 2026');
 });
 
 test('Korean dates keep the form the pages used before', () => {
