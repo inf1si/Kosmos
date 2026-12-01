@@ -1,5 +1,5 @@
 // Run through tsx; see docs/personal-notes.md for browser/module configuration.
-// Covers the studio 문서 가져오기 · 내보내기 dialog: export rows keep checkbox, title and kind on one line with the
+// Covers the studio 문서 가져오기와 내보내기 dialog: export rows keep checkbox, title and kind on one line with the
 // note below the list, and the import tab takes a whole folder, in all six palette × mode combinations at 1280/360px.
 import assert from 'node:assert/strict';
 import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
@@ -99,8 +99,8 @@ try {
                 if (!await settingsButton.isVisible()) await button('사이드바 열기').click();
 
                 await settingsButton.click();
-                await page.getByRole('dialog', { name: '설정', exact: true }).getByRole('button', { name: '저장 · 백업', exact: true }).click();
-                await page.getByRole('dialog', { name: '설정', exact: true }).getByRole('button', { name: '가져오기 · 내보내기', exact: true }).click();
+                await page.getByRole('dialog', { name: '설정', exact: true }).getByRole('button', { name: '저장과 백업', exact: true }).click();
+                await page.getByRole('dialog', { name: '설정', exact: true }).getByRole('button', { name: '가져오기와 내보내기', exact: true }).click();
                 await page.getByRole('tab', { name: '내보내기' }).click();
 
                 const rows = await page.locator('.transfer-export-row').evaluateAll(list => list.map(row => { const [box, title, kind] = [row.querySelector('input'), row.querySelector('span'), row.querySelector('small')].map(el => el.getBoundingClientRect());
@@ -115,7 +115,7 @@ try {
                 await page.screenshot({ path: resolve(output, `export-${width}-${palette}-${theme}.png`) });
                 await page.getByRole('tab', { name: '가져오기' }).click();
                 await page.getByLabel('외부 문서 폴더').setInputFiles(vault);
-                await page.getByText('2 / 2개 문서 선택 · 1개 첨부').waitFor();
+                await page.getByText('2 / 2개 문서 선택, 1개 첨부').waitFor();
                 assert.equal(await page.getByLabel('가져올 새 작품 제목').inputValue(), 'vault');
 
                 const pick = await page.locator('.transfer-pick').evaluate(el => { const [a, b] = [...el.querySelectorAll('label')].map(l => l.getBoundingClientRect());

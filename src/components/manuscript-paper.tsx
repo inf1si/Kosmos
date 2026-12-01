@@ -17,7 +17,7 @@ export function ManuscriptPaper({doc,onClose}:{doc:NovelDocument|null;onClose:()
   const sheets=useMemo(()=>doc?paperSheets(doc.content):[],[doc]);
 
   return <Modal open={!!doc} onClose={onClose} title="원고지 보기" wide className="paper-modal">
-    {doc&&<><p className="paper-meta">{documentTitle(doc)} · {sheets.length}매</p>
+    {doc&&<><p className="paper-meta">{documentTitle(doc)}, {sheets.length}매</p>
       <div className={`paper-sheets ${manuscriptFontVariables}`} style={/* SAFETY: React forwards CSS custom properties whose values here are strings or numbers. */ {'--paper-font':font.family} as React.CSSProperties}>
         {sheets.map((rows,sheet)=><section className="paper-sheet" key={sheet} aria-label={`${sheet+1}매`}>
           {Array.from({length:paperRowsPerSheet},(_,r)=>{const row=rows[r]||[];

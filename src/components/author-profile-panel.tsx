@@ -11,7 +11,7 @@ export function AuthorProfilePanel(){
   const [published,setPublished]=useState<PublishedProfile|null>(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[confirming,setConfirming]=useState(false);
   const readonly=!!s.conflict||busy,unchanged=sameProfile(draft,published);
   const confirmBox=useRef<HTMLDivElement>(null);
-  const publishedOn=published?` · ${new Date(published.published_at).toLocaleDateString('ko-KR')} 공개`:'';
+  const publishedOn=published?`, ${new Date(published.published_at).toLocaleDateString('ko-KR')} 공개`:'';
 
   useEffect(()=>{let active=true;
 
@@ -44,8 +44,8 @@ return;}
   }
 
   return <div className="author-profile-form">
-    <div className="author-profile-field"><label htmlFor={`${id}-name`}>이름 · 필명</label><input id={`${id}-name`} value={draft.name} maxLength={80} disabled={readonly} onChange={e=>{const name=e.target.value;s.update(state=>({...state,authorProfile:{...(state.authorProfile||emptyAuthorProfile),name}}));}}/></div>
-    <div className="author-profile-field"><label htmlFor={`${id}-bio`}>소개 · 마크다운</label><textarea id={`${id}-bio`} rows={10} value={draft.bio} maxLength={10000} disabled={readonly} onChange={e=>{const bio=e.target.value;s.update(state=>({...state,authorProfile:{...(state.authorProfile||emptyAuthorProfile),bio}}));}}/></div>
+    <div className="author-profile-field"><label htmlFor={`${id}-name`}>이름 또는 필명</label><input id={`${id}-name`} value={draft.name} maxLength={80} disabled={readonly} onChange={e=>{const name=e.target.value;s.update(state=>({...state,authorProfile:{...(state.authorProfile||emptyAuthorProfile),name}}));}}/></div>
+    <div className="author-profile-field"><label htmlFor={`${id}-bio`}>소개 (마크다운)</label><textarea id={`${id}-bio`} rows={10} value={draft.bio} maxLength={10000} disabled={readonly} onChange={e=>{const bio=e.target.value;s.update(state=>({...state,authorProfile:{...(state.authorProfile||emptyAuthorProfile),bio}}));}}/></div>
     {error&&<p className="error-message" role="alert">{error}</p>}
     <p className="field-help" role="status">{loading?'공개된 소개를 불러오는 중…':published?(unchanged?'공개된 내용과 같습니다':'공개된 소개와 다른 초안입니다')+publishedOn:'공개된 자기소개가 없습니다.'}</p>
     <div className="settings-links"><a className="button" href="/about" target="_blank" rel="noopener noreferrer">자기소개 페이지 보기</a>{published&&<button type="button" className="button danger" aria-expanded={confirming} disabled={readonly||loading||confirming} onClick={()=>setConfirming(true)}>공개 취소</button>}<button type="button" className="button primary" disabled={readonly||loading||!cloudConfigured||!draft.bio.trim()||unchanged} onClick={()=>void publish()}>{busy?'처리 중…':published?'공개 내용 갱신':'자기소개 공개'}</button></div>

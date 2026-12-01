@@ -147,7 +147,7 @@ export function searchWorkspace(documents:SearchDocument[],query:string,scope:st
     const titlePhrase=textRanges(document.label,[phrase])[0],exact=titlePhrase?.from===0&&titlePhrase.to===document.label.length;
     const rank=exact?0:titlePhrase?1:titleHits.every(Boolean)?2:titleHits.some(Boolean)?3:bodyHits.some(Boolean)?4:5;
     const matched=runs.find(run=>textRanges(run.text,terms,true).length),field=!matched&&document.fields.find(field=>textRanges(field.text,terms,true).length);
-    const snippet=matched?excerpt(matched.text,terms):field?`${field.label} · ${excerpt(field.text,terms)}`:runs[0]?excerpt(runs[0].text,terms):'';
+    const snippet=matched?excerpt(matched.text,terms):field?`${field.label}: ${excerpt(field.text,terms)}`:runs[0]?excerpt(runs[0].text,terms):'';
     hits.push({document,rank,snippet});
   }
 

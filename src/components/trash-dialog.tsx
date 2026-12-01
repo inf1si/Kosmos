@@ -13,8 +13,8 @@ export function TrashDialog({open,onClose,onReturnFocus,onBack}:{open:boolean;on
   const [confirm,setConfirm]=useState<{ids:string[];title?:string}|null>(null);
   useEffect(()=>{if(open){setQuery('');setError('');setMessage('');setConfirm(null);}},[open]);
   const items=s.state?.trash||[],rows=trashRows(items);
-  const scope=(item:TrashItem)=>item.type==='note'?`노트 · ${item.note.box==='icebox'?'아이스박스':'수집함'}`:item.type==='work'?`작품 · 문서 ${item.work.documents.length}개`:`문서 · ${item.workTitle}`;
-  const rowScope=(row:TrashRow)=>row.id===row.first.id?scope(row.first):row.first.type==='document'?`폴더 · ${row.first.workTitle} · 문서 ${row.ids.length}개`:`노트 폴더 · 노트 ${row.ids.length}개`;
+  const scope=(item:TrashItem)=>item.type==='note'?`노트: ${item.note.box==='icebox'?'아이스박스':'수집함'}`:item.type==='work'?`작품: 문서 ${item.work.documents.length}개`:`문서: ${item.workTitle}`;
+  const rowScope=(row:TrashRow)=>row.id===row.first.id?scope(row.first):row.first.type==='document'?`폴더: ${row.first.workTitle}, 문서 ${row.ids.length}개`:`노트 폴더: 노트 ${row.ids.length}개`;
   const visible=rows.filter(row=>`${row.title} ${rowScope(row)}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   const readonly=busy||!!s.conflict;
 
@@ -38,7 +38,7 @@ export function TrashDialog({open,onClose,onReturnFocus,onBack}:{open:boolean;on
 
   return <>
     <Modal open={open} onClose={()=>{if(!busy&&!confirm)onClose();}} onBack={onBack?()=>{if(!busy&&!confirm)onBack();}:undefined} backDisabled={busy||!!confirm} title="휴지통" wide onReturnFocus={onReturnFocus}>
-      <div className="trash-tools"><div className="sidebar-search"><Search size={15}/><input ref={search} autoFocus aria-label="휴지통 검색" placeholder="제목 · 작품 검색" value={query} onChange={e=>setQuery(e.target.value)}/></div><span className="field-help">{rows.length}개</span><button type="button" className="button" disabled={readonly||!items.length} onClick={e=>requestPurge(items.map(item=>item.id),e.currentTarget)}>비우기</button></div>
+      <div className="trash-tools"><div className="sidebar-search"><Search size={15}/><input ref={search} autoFocus aria-label="휴지통 검색" placeholder="제목이나 작품 검색" value={query} onChange={e=>setQuery(e.target.value)}/></div><span className="field-help">{rows.length}개</span><button type="button" className="button" disabled={readonly||!items.length} onClick={e=>requestPurge(items.map(item=>item.id),e.currentTarget)}>비우기</button></div>
       <div className="trash-list" aria-label="휴지통 목록">
         {visible.map(row=><div className="reference-card trash-row" key={row.id} data-trash-id={row.id}>
           {row.id!==row.first.id?<Folder size={16}/>:row.first.type==='note'?<StickyNote size={16}/>:row.first.type==='work'?<Book size={16}/>:<FileText size={16}/>}

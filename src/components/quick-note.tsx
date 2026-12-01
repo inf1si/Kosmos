@@ -33,7 +33,7 @@ if(id)onOpenNote(id);}
   return <>
     <textarea className="quick-note-input" aria-label="빠른 메모 내용" rows={rows} maxLength={10000} placeholder="떠오른 생각을 적으세요" value={text} disabled={disabled} autoFocus={autoFocus}
       onChange={e=>{setText(e.target.value);setSaved(0);}} onKeyDown={e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();capture();}}}/>
-    {error?<p className="danger" role="alert">{error}</p>:saved>0&&<p className="muted" role="status">수집함에 넣었습니다{saved>1?` · ${saved}개`:''}.</p>}
+    {error?<p className="danger" role="alert">{error}</p>:saved>0&&<p className="muted" role="status">수집함에 넣었습니다{saved>1?` (${saved}개)`:''}.</p>}
     <div className="popover-actions"><button type="button" className="button" disabled={disabled} onClick={openNote}>노트에서 열기</button><button type="button" className="button" disabled={disabled||!text.trim()} onClick={capture}>수집함에 넣기</button></div>
   </>;
 }

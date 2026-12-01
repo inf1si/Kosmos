@@ -176,7 +176,7 @@ if(marks.length)node.marks=marks;appendInline(out,node);continue;}
 if(!isElement(n))continue;
       const tag=n.name,attrs=n.attribs;
 
-      if(['script','style','iframe','object','embed','head','svg','form','noscript','template'].includes(tag)){warning(bundle,`${page.title}: 실행 코드·외부 삽입·스타일은 가져오지 않습니다.`);continue;}
+      if(['script','style','iframe','object','embed','head','svg','form','noscript','template'].includes(tag)){warning(bundle,`${page.title}: 실행 코드, 외부 삽입, 스타일은 가져오지 않습니다.`);continue;}
 
       if(tag==='en-crypt'){warning(bundle,`${page.title}: 암호화된 내용은 원본 앱에서 복호화 후 다시 내보내세요.`);appendInline(out,{type:'text',text:'[암호화된 내용 — 원본 확인 필요]'});continue;}
 
@@ -185,7 +185,7 @@ if(!isElement(n))continue;
         const asset=bundle.assets.find(a=>a.key===raw);
 
         if(asset){if(!page.assetKeys.includes(asset.key))page.assetKeys.push(asset.key);appendInline(out,{type:'text',text:`[첨부: ${asset.name}]`});}
-        else {warning(bundle,`${page.title}: 이미지·첨부를 찾지 못했거나 지원하지 않습니다 (${attrs.alt||attrs.src||attrs.type||'이름 없음'}).`);appendInline(out,{type:'text',text:`[첨부 확인 필요: ${attrs.alt||attrs.type||'이미지'}]`});}
+        else {warning(bundle,`${page.title}: 이미지, 첨부를 찾지 못했거나 지원하지 않습니다 (${attrs.alt||attrs.src||attrs.type||'이름 없음'}).`);appendInline(out,{type:'text',text:`[첨부 확인 필요: ${attrs.alt||attrs.type||'이미지'}]`});}
 
 if(tag==='en-media')inline(n.children,marks,depth+1).forEach(v=>appendInline(out,v));continue;
       }
@@ -332,7 +332,7 @@ return rows;
 }
 
 function csvContent(csv:string,bundle:ImportBundle,page:ImportedPage):RichNode{
-  warning(bundle,`${page.title}: CSV는 행별 문서 목록으로 가져옵니다. 관계·수식·필터는 복원하지 않습니다.`);
+  warning(bundle,`${page.title}: CSV는 행별 문서 목록으로 가져옵니다. 관계, 수식, 필터는 복원하지 않습니다.`);
   const rows=parseCsv(csv),header=rows.shift()||[];const content=rows.flatMap((r,i)=>[{type:'heading',attrs:{level:2,blockId:uid()},content:[{type:'text',text:r[0]||`${i+1}번 항목`}]},...r.map((v,j)=>paragraph([{type:'text',text:`${header[j]||`열 ${j+1}`}: ${v}`}]))]);
 
 return{type:'doc',content:content.length?content:[paragraph([])]};
@@ -352,7 +352,7 @@ export async function readInterchange(files:readonly File[],options:{pdf?:PdfRea
 
 if(entries.has(key))throw new Error(`중복된 파일 경로입니다: ${key}`);total+=bytes.length;
 
-if(total>MAX_BYTES||entries.size>=3000)throw new Error('압축 해제한 파일은 100MB·3,000개 이하로 나누어 가져오세요.');entries.set(key,bytes);}
+if(total>MAX_BYTES||entries.size>=3000)throw new Error('압축 해제한 파일은 100MB, 3,000개 이하로 나누어 가져오세요.');entries.set(key,bytes);}
 
   const hidden=(name:string)=>name.split('/').some(part=>part.startsWith('.')||part==='__MACOSX');
 
@@ -522,7 +522,7 @@ if(!root)throw new Error(`${key}: Evernote ENEX 형식이 아닙니다.`);
 
           const bytes=unbase64(text(data));
 
-if(bytes.length>10*1024*1024||imageMime(bytes)!==mime){warning(bundle,`${page.title}: ${name} 이미지의 형식·크기를 확인하세요.`);continue;}
+if(bytes.length>10*1024*1024||imageMime(bytes)!==mime){warning(bundle,`${page.title}: ${name} 이미지의 형식, 크기를 확인하세요.`);continue;}
 
           const hash=SparkMD5.ArrayBuffer.hash(Uint8Array.from(bytes).buffer),assetKey=`enex:${page.key}:${hash}`;
 
@@ -545,7 +545,7 @@ if(encoder.encode(body).length>MAX_TEXT)throw new Error(`${page.title}: 본문�
     if(bundle.pages.length>MAX_PAGES)throw new Error('한 번에 500개 문서까지 가져올 수 있습니다.');
   }
 
-  if(!bundle.pages.length)throw new Error('가져올 문서가 없습니다. ENEX, Markdown, HTML, TXT, CSV, Word(docx), RTF, 한글(hwp·hwpx), EPUB, 스크리브너 프로젝트 또는 이들을 담은 ZIP·폴더를 선택하세요.');
+  if(!bundle.pages.length)throw new Error('가져올 문서가 없습니다. ENEX, Markdown, HTML, TXT, CSV, Word(docx), RTF, 한글(hwp, hwpx), EPUB, 스크리브너 프로젝트 또는 이들을 담은 ZIP, 폴더를 선택하세요.');
 
   for(const page of bundle.pages){const source=sources.get(page.key)!;
 
@@ -778,7 +778,7 @@ if(total>MAX_BYTES)throw new Error('내보내기 크기가 100MB를 넘습니다
   }
 
   zip.file('kosmos-transfer.json',JSON.stringify({format:'kosmos-transfer',version:1,workTitle:work.title,navigation:subsetNavigation(resolveNavigation(work),docs.map(d=>d.id),docs.length===work.documents.length),documents:docs.map(d=>({id:d.id,path:filenames.get(d.id),title:d.title,kind:d.kind,chapter:d.chapter,category:d.category,summary:d.summary,customProperties:d.customProperties}))},null,2));
-  zip.file('README-ORBIS-TERTIUS.txt','Orbis Tertius 문서 교환용 파일입니다. 초안과 비공개 설정을 포함할 수 있습니다.\nNotion: 설정 → 가져오기 → ZIP. Obsidian: Markdown 묶음을 압축 해제하세요.\n복구 이력과 공개 판본은 포함하지 않습니다. 전체 보관은 Orbis Tertius 전체 백업을 사용하세요.\n문서 내 이미지는 Orbis Tertius에서는 별도 첨부로 가져오며, 표·데이터베이스·앱 고유 기능은 완전히 복원되지 않습니다.');
+  zip.file('README-ORBIS-TERTIUS.txt','Orbis Tertius 문서 교환용 파일입니다. 초안과 비공개 설정을 포함할 수 있습니다.\nNotion: 설정 → 가져오기 → ZIP. Obsidian: Markdown 묶음을 압축 해제하세요.\n복구 이력과 공개 판본은 포함하지 않습니다. 전체 보관은 Orbis Tertius 전체 백업을 사용하세요.\n문서 내 이미지는 Orbis Tertius에서는 별도 첨부로 가져오며, 표, 데이터베이스, 앱 고유 기능은 완전히 복원되지 않습니다.');
 
   return{blob:await zip.generateAsync({type:'blob',compression:'DEFLATE'}),name:`${safeFilename(work.title)}-${format}.zip`};
 }

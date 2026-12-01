@@ -72,7 +72,7 @@ try {
         const layout = await paperLayout(page);
 
         assert.ok(layout.sheets > 1, 'example document spans several sheets');
-        assert.equal(layout.meta, `01. 귀환 · ${layout.sheets}매`);
+        assert.equal(layout.meta, `01. 귀환, ${layout.sheets}매`);
         assert.deepEqual([...new Set(layout.rows)], [10]);
         assert.deepEqual(layout.columns, [20]);
         assert.equal(layout.widths, 1, 'all cells share one width');
@@ -94,7 +94,7 @@ try {
 
         await trigger.scrollIntoViewIfNeeded();
         await trigger.click();
-        const row = page.getByRole('row', { name: /A4 · 10pt/u });
+        const row = page.getByRole('row', { name: /A4 \(10pt/u });
 
         await row.waitFor();
         const pages = await row.locator('td').first().textContent();
@@ -105,13 +105,13 @@ try {
         await page.screenshot({ path: resolve(output, `a4-statistics-${width}.png`) });
         await chooseOption(page.getByRole('combobox', { name: '통계 표시 기준' }), 'a4');
         await page.keyboard.press('Escape');
-        assert.match(await trigger.getAttribute('aria-label'), new RegExp(`^${pages.replace('.', '\\.')}매 · A4 · 문서 통계 열기$`, 'u'));
+        assert.match(await trigger.getAttribute('aria-label'), new RegExp(`^${pages.replace('.', '\\.')}매 \\(A4\\), 문서 통계 열기$`, 'u'));
         await page.reload({ waitUntil: 'domcontentloaded' });
         await page.locator('.studio-home, .editor-panes > .editor-shell .manuscript').first().waitFor();
 
         if (await page.locator('.studio-home').isVisible()) await page.locator('.studio-home .reference-card').filter({ hasText: /./u }).nth(0).click();
         await page.locator('.editor-panes > .editor-shell .manuscript').waitFor();
-        assert.match(await page.locator('.editor-panes > .editor-shell button[aria-label*="문서 통계 열기"]').getAttribute('aria-label'), /매 · A4/u, 'choice kept after reload');
+        assert.match(await page.locator('.editor-panes > .editor-shell button[aria-label*="문서 통계 열기"]').getAttribute('aria-label'), /매 \(A4\)/u, 'choice kept after reload');
         await context.close();
     }
 

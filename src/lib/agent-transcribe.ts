@@ -42,5 +42,5 @@ export async function transcribeFile(bytes:Uint8Array,type:TranscribeType){
     const result=await generateText({model:vertexGemini(config)(config.model),system,messages:[{role:'user',content:[{type:'file',data:bytes,mediaType:type},{type:'text',text:type==='application/pdf'?'이 PDF의 글자를 옮겨 적는다.':'이 이미지의 글자를 옮겨 적는다. 글자가 없으면 [그림] 뒤에 무엇이 보이는지 한두 문장으로 적는다.'}]}],maxRetries:1,maxOutputTokens:40960});
 
     return {text:result.text.trim(),truncated:result.finishReason==='length',tokens:{input:result.usage.inputTokens||0,output:result.usage.outputTokens||0}};
-  }catch{throw new Error('Vertex AI로 글자를 읽지 못했습니다. 모델·접근 권한·할당량을 확인하세요.');}
+  }catch{throw new Error('Vertex AI로 글자를 읽지 못했습니다. 모델, 접근 권한, 할당량을 확인하세요.');}
 }

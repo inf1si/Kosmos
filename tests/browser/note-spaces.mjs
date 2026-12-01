@@ -92,7 +92,7 @@ return menu;};
     await page.getByRole('group',{name:'노트 첫 화면 보기'}).getByRole('button',{name:'최근',exact:true}).click();await selectSpace('구상실');await openSidebar();await sidebar.locator(`[data-navigation-row="${a.id}"] button`).filter({hasText:a.title}).first().click();await editor.waitFor();
   }
 
-  await page.reload({waitUntil:'networkidle'});await editor.waitFor();await openSidebar();assert((await opener().innerText()).includes('구상실'));assert((await page.locator('.notes-workspace .doc-kicker').innerText()).startsWith('구상실 · '),'note kicker names its space');
+  await page.reload({waitUntil:'networkidle'});await editor.waitFor();await openSidebar();assert((await opener().innerText()).includes('구상실'));assert((await page.locator('.notes-workspace .doc-kicker').innerText()).startsWith('구상실, '),'note kicker names its space');
   await page.goto(`${base}/studio#notes`,{waitUntil:'networkidle'});await page.reload({waitUntil:'networkidle'});await page.locator('.notes-home').waitFor();await openSidebar();assert((await opener().innerText()).includes('구상실'),'last space is remembered on this device');
   assert.equal(await page.locator('.notes-home .reference-card[aria-current=true]').innerText().then(t=>t.split('\n')[0]),'구상실','home marks the space shown in the sidebar');
   await sidebar.locator(`[data-navigation-row="${a.id}"] button`).filter({hasText:a.title}).first().click();await editor.waitFor();assert.equal(data.noteNavigation.nodes.find(n=>n.id===c.id).parentId,nested);assert.deepEqual(data.notes.find(n=>n.id===b.id),original.notes.find(n=>n.id===b.id));

@@ -10,7 +10,7 @@ import { Select } from './select';
 export function CustomPropertyChips({properties=[],onOpen}:{properties?:CustomProperty[];onOpen:()=>void}){
   const filled=properties.filter(p=>p.type==='checkbox'||p.value!==''&&p.value!==null);
 
-  return <>{filled.slice(0,3).map(p=><button type="button" className="chip" key={p.id} title={`${p.name} · ${propertyText(p)}`} onClick={onOpen}><span className="notes-tag-summary">{p.name} · {propertyText(p)}</span></button>)}{filled.length>3&&<button type="button" className="chip" onClick={onOpen}>속성 +{filled.length-3}</button>}</>;
+  return <>{filled.slice(0,3).map(p=><button type="button" className="chip" key={p.id} title={`${p.name}: ${propertyText(p)}`} onClick={onOpen}><span className="notes-tag-summary">{p.name}: {propertyText(p)}</span></button>)}{filled.length>3&&<button type="button" className="chip" onClick={onOpen}>속성 +{filled.length-3}</button>}</>;
 }
 
 export function CustomPropertiesForm({properties=[],disabled,onChange}:{properties?:CustomProperty[];disabled:boolean;onChange:(properties:CustomProperty[])=>void}){

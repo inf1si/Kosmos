@@ -23,7 +23,7 @@ async function embedText(value:string,task:'RETRIEVAL_DOCUMENT'|'RETRIEVAL_QUERY
     const result=await embed({model:vertexGemini({...config,location:process.env.VERTEX_EMBEDDING_LOCATION||config.location}).embeddingModel(model),value,maxRetries:1,providerOptions:{vertex:{taskType:task,outputDimensionality:MEANING_DIMENSIONS,...title&&task==='RETRIEVAL_DOCUMENT'&&{title}}}});
 
     return {values:normalizeEmbedding(result.embedding.slice(0,MEANING_DIMENSIONS)),tokens:result.usage?.tokens||0};
-  }catch{throw new Error('Vertex AI 임베딩을 받지 못했습니다. 모델·접근 권한·할당량을 확인하세요.');}
+  }catch{throw new Error('Vertex AI 임베딩을 받지 못했습니다. 모델, 접근 권한, 할당량을 확인하세요.');}
 }
 
 /** Runs `work` over items with at most `limit` in flight; gemini-embedding-001 takes one passage per request. */

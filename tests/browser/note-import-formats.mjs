@@ -102,7 +102,7 @@ const button = name => page.getByRole('button', { name, exact: true });
 const openNoteImport = async () => {
     await page.locator('.notes-tools').getByRole('button', { name: '설정', exact: true }).click();
     const settings = page.getByRole('dialog', { name: '설정', exact: true });
-    await settings.getByRole('button', { name: '저장 · 백업', exact: true }).click();
+    await settings.getByRole('button', { name: '저장과 백업', exact: true }).click();
     await settings.getByRole('button', { name: '노트 가져오기', exact: true }).click();
     await settings.waitFor({ state: 'detached' });
 };
@@ -119,7 +119,7 @@ try {
     await openNoteImport();
     // The folder picker sends every file with its path inside the chosen folder; hidden folders are skipped.
     await page.getByLabel('가져올 노트 폴더').setInputFiles(vault);
-    await page.getByText('노트 4개 · 첨부 2개').waitFor();
+    await page.getByText('노트 4개, 첨부 2개').waitFor();
     assert.equal(await page.getByLabel('가져올 폴더 이름').inputValue(), 'vault');
     const shots = [];
 
@@ -170,7 +170,7 @@ try {
     await writeFile(resolve(singleVault, 'Characters/B.md'), '# 인물 B\n인물 B 본문');
     await openNoteImport();
     await page.getByLabel('가져올 노트 폴더').setInputFiles(singleVault);
-    await page.getByText('노트 2개 · 첨부 0개').waitFor();
+    await page.getByText('노트 2개, 첨부 0개').waitFor();
     await button('노트 2개 가져오기').click();
     await page.getByText('노트 2개를 가져왔습니다.').waitFor();
     await until(() => data.notes.some(n => n.title === '인물 A'), 'single subfolder saved');
@@ -185,7 +185,7 @@ try {
     merged.file('word/document.xml', '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tr><w:tc><w:tcPr><w:vMerge w:val="restart"/></w:tcPr><w:p><w:r><w:t>위 병합</w:t></w:r></w:p></w:tc></w:tr><w:tr><w:tc><w:tcPr><w:vMerge/></w:tcPr><w:p/></w:tc></w:tr><w:tr><w:tc><w:p><w:r><w:t>마지막 칸</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>');
     await openNoteImport();
     await page.getByLabel('가져올 노트 파일').setInputFiles({ name: 'merged.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: await merged.generateAsync({ type: 'nodebuffer' }) });
-    await page.getByText('노트 1개 · 첨부 0개').waitFor();
+    await page.getByText('노트 1개, 첨부 0개').waitFor();
     await button('노트 1개 가져오기').click();
     await page.getByText('노트 1개를 가져왔습니다.').waitFor();
     await until(() => data.notes.some(n => n.title === 'merged'), 'merged table saved');
@@ -216,7 +216,7 @@ try {
         { name: 'Novel.zip', mimeType: 'application/zip', buffer: await project.generateAsync({ type: 'nodebuffer' }) },
         { name: 'Other.md', mimeType: 'text/markdown', buffer: Buffer.from('# 별도 문서\n함께 선택한 본문') },
     ]);
-    await page.getByText('노트 2개 · 첨부 0개').waitFor();
+    await page.getByText('노트 2개, 첨부 0개').waitFor();
     await button('노트 2개 가져오기').click();
     await page.getByText('노트 2개를 가져왔습니다.').waitFor();
     await until(() => data.notes.some(n => n.title === '별도 문서'), 'separate Markdown saved');

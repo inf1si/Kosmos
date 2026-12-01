@@ -97,7 +97,7 @@ try{s.update(next=>moveWorkToShelf(next,work.id,shelfId));setError('');}catch(ca
         <label>작품 소개<textarea rows={4} value={work.description} onChange={e=>patch(work.id,{description:e.target.value})}/></label>
       </div>
       <div className="modal-actions work-settings-actions">
-        <span className="work-public-state">{work.activePublicationId?<>{`공개 서재에 게시 중 · ${editionDate(work)} 판본`}<WorkViewChips workId={work.id}/></>:'공개 서재에 게시하지 않음'}</span>
+        <span className="work-public-state">{work.activePublicationId?<>{`공개 서재에 게시 중, ${editionDate(work)} 판본`}<WorkViewChips workId={work.id}/></>:'공개 서재에 게시하지 않음'}</span>
         <button type="button" className="button" disabled={readonly} aria-pressed={!!work.favorite} onClick={()=>s.update(state=>toggleWorkFavorite(state,work.id))}><Star size={15} fill={work.favorite?'currentColor':'none'}/>{work.favorite?'즐겨찾기 해제':'즐겨찾기 추가'}</button>
         {work.activePublicationId&&<button type="button" className="button" disabled={readonly} onClick={()=>onConfirm({type:'unpublish',workId:work.id})}><GlobeOff size={15}/>게시 철회</button>}
         <button type="button" className="button" disabled={readonly||!canTrash} title={canTrash?undefined:lastWork} onClick={()=>onConfirm({type:'trash',workId:work.id})}><Trash2 size={15}/>휴지통으로 이동</button>
@@ -106,7 +106,7 @@ try{s.update(next=>moveWorkToShelf(next,work.id,shelfId));setError('');}catch(ca
     </>}</Modal>
     <Modal className="trash-confirm" open={!!target} onClose={()=>{if(!busy)onConfirm(null);}} title={confirm?.type==='unpublish'?'게시 철회':'작품을 휴지통으로 이동'}
       description={target?confirm?.type==='unpublish'?`‘${target.title}’를 공개 서재에서 내릴까요?`:`‘${target.title}’와 문서 ${docs}개를 휴지통으로 옮길까요?`:undefined}>
-      <p className="field-help">{confirm?.type==='unpublish'?'독서·설정집 화면도 바로 닫힙니다. 원고와 이전 판본 기록은 남습니다.':`휴지통에서 복원할 수 있습니다.${target?.activePublicationId?' 공개 서재의 판본은 게시를 철회합니다.':''}`}</p>
+      <p className="field-help">{confirm?.type==='unpublish'?'독서 화면과 설정집도 바로 닫힙니다. 원고와 이전 판본 기록은 남습니다.':`휴지통에서 복원할 수 있습니다.${target?.activePublicationId?' 공개 서재의 판본은 게시를 철회합니다.':''}`}</p>
       {error&&<p className="error-message" role="alert">{error}</p>}
       <div className="modal-actions"><button type="button" className="button" disabled={busy} onClick={()=>onConfirm(null)}>취소</button><button type="button" className="button danger" disabled={busy||readonly} onClick={()=>void run()}>{busy?'처리 중':confirm?.type==='unpublish'?'게시 철회':'휴지통으로 이동'}</button></div>
     </Modal>

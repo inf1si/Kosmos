@@ -66,7 +66,7 @@ if(!images.some(i=>i.key===assetKey))images.push({key:assetKey,name:file.name.sp
 if(n==='lineBreak')text+='<br>';else if(n==='tab')text+=' ';}}}
       else if(name==='tbl')blocks.push(await table(c,depth+1));
       else if(name==='pic'){const img=DomUtils.findOne(el=>/(^|:)img$/.test(el.name),c.children);text+=await image(img?.attribs.binaryItemIDRef);}
-      else if(['equation','ole','chart','video'].includes(name))warn(`${key}: 수식·개체·차트는 가져오지 않습니다.`);
+      else if(['equation','ole','chart','video'].includes(name))warn(`${key}: 수식, 개체, 차트는 가져오지 않습니다.`);
       else if(['run','ctrl','container','rect','drawText','subList','p'].includes(name)){const sub=await inline(c,depth+1);text+=sub.text;blocks.push(...sub.blocks);}
     }
 
@@ -120,7 +120,7 @@ if(source.length>20*1024*1024)throw new Error(`${key}: 문서가 너무 큽니�
 if(root)html.push(await paragraphs(root,0));
   }
 
-  warn(`${key}: 한글 문서는 글자 모양(굵게·색 등) 없이 문단·표·그림만 가져옵니다.`);
+  warn(`${key}: 한글 문서는 글자 모양(굵게, 색 등) 없이 문단, 표, 그림만 가져옵니다.`);
 
   return {html:html.join(''),images,warnings};
 }
@@ -279,8 +279,8 @@ if(id==='tbl ')tables=true;else if(id==='gso ')objects=true;}
 
   if(tables)warnings.push(`${label}: 한글 문서의 표는 칸 내용을 문단으로 풀어 가져옵니다.`);
 
-  if(objects)warnings.push(`${label}: 한글 문서의 그림·도형은 가져오지 않습니다. 원본 파일을 보관하세요.`);
-  warnings.push(`${label}: 한글 문서는 글자 모양(굵게·색 등) 없이 글만 가져옵니다.`);
+  if(objects)warnings.push(`${label}: 한글 문서의 그림, 도형은 가져오지 않습니다. 원본 파일을 보관하세요.`);
+  warnings.push(`${label}: 한글 문서는 글자 모양(굵게, 색 등) 없이 글만 가져옵니다.`);
 
   return {html:out.join(''),images:[],warnings};
 }

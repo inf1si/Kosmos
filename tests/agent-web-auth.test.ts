@@ -11,7 +11,7 @@ test('웹 조사 인증 실패는 전송 라이브러리의 상세 오류를 작
     return Response.json({error:'synthetic-private-auth-detail'},{status:403});};
 
   try{
-    await assert.rejects(()=>researchAgentWeb('합성 검색'),error=>error instanceof Error&&error.message==='Vertex AI 웹 조사를 완료하지 못했습니다. 모델·접근 권한·할당량을 확인하세요.'&&!('cause' in error));assert.equal(requests,1);
+    await assert.rejects(()=>researchAgentWeb('합성 검색'),error=>error instanceof Error&&error.message==='Vertex AI 웹 조사를 완료하지 못했습니다. 모델, 접근 권한, 할당량을 확인하세요.'&&!('cause' in error));assert.equal(requests,1);
   }finally{globalThis.fetch=fetcher;
 
 for(const [key,value] of Object.entries(previous))if(value===undefined)delete process.env[key];else process.env[key]=value;}

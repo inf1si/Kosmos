@@ -91,8 +91,8 @@ try {
     await page.getByRole('button', { name: '밑줄', exact: true }).tap();
     assert.equal(await marked(page, 'u'), true, '밑줄 from the opened rows underlines the selected text');
     assert.equal(await page.getByRole('button', { name: '편집 도구 접기' }).isVisible(), true, 'the rows stay open after using a tool');
-    await page.getByRole('button', { name: '줄·문단 간격' }).tap();
-    await page.getByRole('dialog', { name: '줄·문단 간격' }).waitFor();
+    await page.getByRole('button', { name: '줄과 문단 간격' }).tap();
+    await page.getByRole('dialog', { name: '줄과 문단 간격' }).waitFor();
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: '편집 도구 접기' }).tap();
     assert.deepEqual((await visible(page)).map(c => c.name), [...keep, 'end'], 'folding returns to one row');

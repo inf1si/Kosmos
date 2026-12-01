@@ -168,7 +168,7 @@ try {
                 const row = page.locator(`.trash-row[data-trash-id="${folder}"]`);
 
                 assert.equal(await page.locator('.trash-row').count(), 1, 'A folder-wide deletion is one trash row');
-                assert.match(await row.textContent(), /합성 1부.*폴더 · .+ · 문서 3개/);
+                assert.match(await row.textContent(), /합성 1부.*폴더: .+, 문서 3개/);
                 await modalCount(1);
                 assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
                 await page.screenshot({ path: resolve(output, `trash-${width}-${palette}-${dark ? 'dark' : 'light'}.png`) });
@@ -220,7 +220,7 @@ try {
                 await sidebarCount(1);
                 await page.getByRole('button', { name: /^휴지통/ }).first().click();
                 await modalCount(1);
-                assert.match(await page.locator('.trash-row').textContent(), /합성 노트묶음.*노트 폴더 · 노트 2개/);
+                assert.match(await page.locator('.trash-row').textContent(), /합성 노트묶음.*노트 폴더: 노트 2개/);
                 assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
                 await page.screenshot({ path: resolve(output, `notes-trash-${width}-${palette}-${dark ? 'dark' : 'light'}.png`) });
                 await page.keyboard.press('Escape');

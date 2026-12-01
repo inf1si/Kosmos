@@ -7,7 +7,7 @@ export const wikiCategories=['character','place','rule','event','thread','open',
 
 export const wikiCategorySchema=z.enum(wikiCategories);
 
-export const wikiCategoryNames:Record<z.infer<typeof wikiCategorySchema>,string>={character:'인물',place:'장소·조직',rule:'기술·규칙',event:'사건·연표',thread:'복선·회수',open:'미해결',concept:'개념',source:'자료 요약',other:'기타'};
+export const wikiCategoryNames:Record<z.infer<typeof wikiCategorySchema>,string>={character:'인물',place:'장소와 조직',rule:'기술과 규칙',event:'사건과 연표',thread:'복선과 회수',open:'미해결',concept:'개념',source:'자료 요약',other:'기타'};
 
 /** What the writer said a source is. A source without a role is never treated as settled canon. */
 export const wikiRoleSchema=z.enum(['canon','idea','draft']);

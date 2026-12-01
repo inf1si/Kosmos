@@ -49,11 +49,11 @@ return null;}
 
   function save(copy=false){
     const newPreset=copy||selectedId==='new'||baseline.current.builtin,id=newPreset?uid():selectedId;
-    const title=copy?`${name.trim()} · 사본`:baseline.current.builtin&&name===baseline.current.title?`${name} · 사용자`:name;
+    const title=copy?`${name.trim()} 사본`:baseline.current.builtin&&name===baseline.current.title?`${name} (사용자)`:name;
     const next=change(p=>savePromptPreset(p,{id,title,prompt:draft},newPreset?undefined:baseline.current.updatedAt));
 
 if(!next)return;
-    const saved=promptCatalog(next).find(p=>p.id===id)!;baseline.current=saved;setSelectedId(id);setName(saved.title);setDraft(saved.prompt);setPendingSelection(null);setDeleteOpen(false);setNotice('프리셋을 저장·적용했습니다.');
+    const saved=promptCatalog(next).find(p=>p.id===id)!;baseline.current=saved;setSelectedId(id);setName(saved.title);setDraft(saved.prompt);setPendingSelection(null);setDeleteOpen(false);setNotice('프리셋을 저장하고 적용했습니다.');
   }
 
   function activate(id=selectedId){
@@ -76,7 +76,7 @@ if(!next)return;
     }catch(e){setError(e instanceof Error?e.message:'삭제하지 못했습니다.');}finally{setBusy(false);}
   }
 
-  return <section aria-labelledby="ai-system-title" className="ai-prompt-editor"><h3 id="ai-system-title">시스템 프롬프트·프리셋</h3>
+  return <section aria-labelledby="ai-system-title" className="ai-prompt-editor"><h3 id="ai-system-title">시스템 프롬프트와 프리셋</h3>
     <p className="ai-settings-help">현재 적용: <strong>{active.title}</strong></p>
     <div className="ai-preset-picker"><label>프롬프트 프리셋<Select aria-label="편집할 프롬프트 프리셋" value={selectedId} disabled={readonly} onChange={value=>select(value)}><optgroup label="기본 프리셋">{catalog.filter(p=>p.builtin).map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</optgroup><optgroup label="사용자 프리셋">{catalog.filter(p=>!p.builtin).map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</optgroup>{selectedId!=='new'&&!selected&&<option value={selectedId}>삭제된 프리셋의 편집본</option>}<option value="new">새 프리셋 작성</option></Select></label><button type="button" disabled={readonly||!selected||dirty||remoteChanged} onClick={()=>activate()}>선택 적용</button></div>
     {pendingSelection&&<div className="ai-prompt-confirm" role="status"><p>저장하지 않은 변경이 있습니다.</p><button type="button" onClick={()=>load(pendingSelection)} disabled={readonly}>편집을 버리고 전환</button><button type="button" onClick={()=>setPendingSelection(null)}>계속 편집</button></div>}
@@ -84,7 +84,7 @@ if(!next)return;
     <label>프리셋 이름<input aria-label="프리셋 이름" maxLength={80} value={name} disabled={readonly} onChange={e=>setName(e.target.value)}/></label>
     <label className="ai-settings-help" htmlFor="ai-system-prompt">시스템 프롬프트</label>
     <textarea id="ai-system-prompt" aria-label="시스템 프롬프트" rows={9} value={draft} disabled={readonly} onChange={e=>setDraft(e.target.value)} placeholder={DEFAULT_AI_SYSTEM_PROMPT}/>
-    <div className="ai-settings-actions"><button type="button" disabled={readonly} onClick={()=>{if(dirty)setPendingSelection(DEFAULT_PROMPT_ID);else activate(DEFAULT_PROMPT_ID);}}>기본값으로 재설정</button><button type="button" disabled={readonly||!name.trim()} onClick={()=>save(true)}>사본으로 저장·적용</button><button type="button" disabled={readonly||!name.trim()||remoteChanged} onClick={()=>save()}>{baseline.current.builtin||selectedId==='new'?'새 프리셋으로 저장·적용':'프리셋 저장·적용'}</button></div>
+    <div className="ai-settings-actions"><button type="button" disabled={readonly} onClick={()=>{if(dirty)setPendingSelection(DEFAULT_PROMPT_ID);else activate(DEFAULT_PROMPT_ID);}}>기본값으로 재설정</button><button type="button" disabled={readonly||!name.trim()} onClick={()=>save(true)}>사본으로 저장하고 적용</button><button type="button" disabled={readonly||!name.trim()||remoteChanged} onClick={()=>save()}>{baseline.current.builtin||selectedId==='new'?'새 프리셋으로 저장하고 적용':'프리셋 저장하고 적용'}</button></div>
     {pendingSelection===DEFAULT_PROMPT_ID&&<button type="button" className="chat-secondary" disabled={readonly} onClick={()=>activate(DEFAULT_PROMPT_ID)}>편집을 버리고 기본값 적용</button>}
     {selected&&!selected.builtin&&<div className="ai-settings-actions"><button type="button" disabled={readonly||remoteChanged} onClick={()=>setDeleteOpen(v=>!v)}>사용자 프리셋 삭제</button></div>}
     {deleteOpen&&<div className="ai-prompt-confirm"><p>이 프리셋을 삭제할까요? 적용 중이면 기본값으로 돌아갑니다.</p><button type="button" disabled={readonly} onClick={()=>void remove()}>삭제</button><button type="button" onClick={()=>setDeleteOpen(false)}>취소</button></div>}

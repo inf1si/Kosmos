@@ -19,10 +19,10 @@ export async function POST(request:Request){
 if(!auth)return json({error:'작가 로그인이 필요합니다.'},401);
     const parsed=chatInputSchema.safeParse(await readLimitedJson(request,4*1024*1024));
 
-if(!parsed.success)return json({error:'질문·자료·이전 대화의 길이와 형식을 확인하세요.'},400);
+if(!parsed.success)return json({error:'질문, 자료, 이전 대화의 길이와 형식을 확인하세요.'},400);
     const input=parsed.data,config=requestProviderConfig(request,input.provider,auth.userId,process.env,input.model);
 
-if(!config)return json({error:'Vertex AI의 Gemini·Claude 모델과 서버 인증을 확인하세요.'},503);
+if(!config)return json({error:'Vertex AI의 Gemini, Claude 모델과 서버 인증을 확인하세요.'},503);
     const row=await auth.client.from('workspaces').select('payload').single();
 
 if(row.error)return json({error:'원고 권한을 확인하세요.'},403);
@@ -36,7 +36,7 @@ try{prompt=resolveRequestPrompt(workspace.aiPreferences,input);}catch(e){return 
 if(!input.includeManuscript)result.suggestions=[];
 
 return json({result,provider:config.provider,model:config.model,version:context.version,sources:context.sources,promptPreset:prompt.preset});}
-    catch{return json({error:'AI 응답 실패. 제공자 설정·모델·사용 한도를 확인하세요.'},502);}
+    catch{return json({error:'AI 응답 실패. 제공자 설정, 모델, 사용 한도를 확인하세요.'},502);}
   }catch(e){if(e instanceof ChatContextError)return json({error:e.message},e.status);
 
 if(e instanceof BodyLimitError)return json({error:'요청이 너무 큽니다.'},413);

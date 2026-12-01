@@ -19,9 +19,9 @@ export const manuscriptFonts=[
   {id:'nanum-coding',label:'나눔고딕코딩',family:'var(--font-nanum-coding), monospace'},
   {id:'nanum-pen',label:'나눔손글씨 펜',family:'var(--font-nanum-pen), cursive'},
   {id:'nanum-brush',label:'나눔손글씨 붓',family:'var(--font-nanum-brush), cursive'},
-  {id:'batang',label:'바탕 · 기기 글꼴',family:'Batang, "바탕", var(--font-gowun), serif'},
-  {id:'malgun',label:'맑은 고딕 · 기기 글꼴',family:'"Malgun Gothic", "Apple SD Gothic Neo", sans-serif'},
-  {id:'gulim',label:'굴림 · 기기 글꼴',family:'Gulim, "굴림", var(--font-noto-sans), sans-serif'},
+  {id:'batang',label:'바탕 (기기 글꼴)',family:'Batang, "바탕", var(--font-gowun), serif'},
+  {id:'malgun',label:'맑은 고딕 (기기 글꼴)',family:'"Malgun Gothic", "Apple SD Gothic Neo", sans-serif'},
+  {id:'gulim',label:'굴림 (기기 글꼴)',family:'Gulim, "굴림", var(--font-noto-sans), sans-serif'},
   {id:'system',label:'시스템 글꼴',family:'system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'},
 ] as const;
 

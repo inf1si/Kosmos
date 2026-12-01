@@ -139,7 +139,7 @@ try{
   assert.deepEqual(unpublished,[],'cancel sends nothing');
   // The same step from 작품 정보: the dialog stays open and reports the result.
   await pick(first.title,'작품 정보 편집');await info.waitFor();
-  assert.match(await info.locator('.work-public-state').innerText(),/^공개 서재에 게시 중 · .+ 판본$/);
+  assert.match(await info.locator('.work-public-state').innerText(),/^공개 서재에 게시 중, .+ 판본$/);
   await page.screenshot({path:resolve(output,'info-published-violet-light-1280.png')});
   await info.getByRole('button',{name:'게시 철회'}).click();await confirm.waitFor();await confirm.getByRole('button',{name:'게시 철회'}).click();await confirm.waitFor({state:'detached'});
   await saved(()=>data.works[0].activePublicationId===null,'withdrawn saved');
@@ -174,7 +174,7 @@ try{
   // 6. The shared trash lists the work and restores it to its place.
   await page.locator('.studio-sidebar').getByRole('button',{name:/^휴지통/}).click();
   const bin=dialog('휴지통');await bin.waitFor();
-  const row=bin.locator(`[data-trash-id="${first.id}"]`);assert.match(await row.innerText(),new RegExp(`${first.title}[\\s\\S]*작품 · 문서 ${first.documents.length}개`));
+  const row=bin.locator(`[data-trash-id="${first.id}"]`);assert.match(await row.innerText(),new RegExp(`${first.title}[\\s\\S]*작품: 문서 ${first.documents.length}개`));
   await row.getByRole('button',{name:'복원'}).click();await saved(()=>data.works.length===2&&!data.trash.length,'restore saved');
   assert.deepEqual(data.works.map(w=>w.id),[first.id,second.id]);await page.keyboard.press('Escape');
   assert.equal(await cards().count(),2);assert.doesNotMatch(await card(first.title).innerText(),/게시 중/,'restored work is not republished');

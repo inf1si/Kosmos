@@ -171,7 +171,7 @@ if(response.ok)break;}catch{}
 
   const open=async()=>{
    if(width===360)await page.getByRole('button',{name:'사이드바 열기',exact:true}).click();
-   await page.locator('[data-settings-opener]').first().click();await page.getByRole('button',{name:'저장 · 백업',exact:true}).click();await page.getByRole('button',{name:'책으로 내보내기',exact:true}).click();
+   await page.locator('[data-settings-opener]').first().click();await page.getByRole('button',{name:'저장과 백업',exact:true}).click();await page.getByRole('button',{name:'책으로 내보내기',exact:true}).click();
   };
 
   await open();

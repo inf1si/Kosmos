@@ -13,7 +13,7 @@ function ReferenceNodeView({node,selected}:NodeViewProps){
   const ref=parsed.data,currentLabel=state?referenceLabel(state,ref):null;
   const available=currentLabel!==null,label=currentLabel??(ref.label||'제목 없음');
 
-  return <NodeViewWrapper as="span" className={`chip soft internal-reference${selected?' is-selected':''}`} contentEditable={false} role="button" aria-haspopup="dialog" tabIndex={0} aria-label={`참조: ${label}${available?'':' · 사용 불가'}`} data-internal-reference={JSON.stringify(ref)}>@<span>{label}</span>{!available&&<small>사용 불가</small>}</NodeViewWrapper>;
+  return <NodeViewWrapper as="span" className={`chip soft internal-reference${selected?' is-selected':''}`} contentEditable={false} role="button" aria-haspopup="dialog" tabIndex={0} aria-label={`참조: ${label}${available?'':' (사용 불가)'}`} data-internal-reference={JSON.stringify(ref)}>@<span>{label}</span>{!available&&<small>사용 불가</small>}</NodeViewWrapper>;
 }
 
 export const InternalReferenceNode=Node.create({

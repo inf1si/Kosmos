@@ -38,7 +38,7 @@ for(const m of [...chosen].reverse())tr.insertText(replacement,m.from,m.to);edit
 
 if(!all)navigate();}
 
-  return <Popover open={open} onOpenChange={setOpen} title="찾기·바꾸기" width={360} align="end" onReturnFocus={()=>editor?.commands.focus()} trigger={<IconButton id={triggerId} label="찾기와 바꾸기" disabled={!editor} aria-pressed={open}><Search size={16}/></IconButton>}><div className={styles.tools}>
+  return <Popover open={open} onOpenChange={setOpen} title="찾기와 바꾸기" width={360} align="end" onReturnFocus={()=>editor?.commands.focus()} trigger={<IconButton id={triggerId} label="찾기와 바꾸기" disabled={!editor} aria-pressed={open}><Search size={16}/></IconButton>}><div className={styles.tools}>
     <label>찾을 내용<input ref={ref} autoFocus aria-label="찾을 내용" value={query} maxLength={500} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();navigate(e.shiftKey?-1:1);}}}/></label>
     <div className={styles.row}><span role="status">{query?(index>=0?`${index+1} / ${matches.length}`:`${matches.length}개`):'0개'}</span><IconButton label="이전 검색 결과" disabled={!matches.length} onClick={()=>navigate(-1)}><ChevronUp size={16}/></IconButton><IconButton label="다음 검색 결과" disabled={!matches.length} onClick={()=>navigate()}><ChevronDown size={16}/></IconButton></div>
     <div className={styles.row}><label className={styles.check}><input type="checkbox" checked={caseSensitive} onChange={e=>setCaseSensitive(e.target.checked)}/>대소문자 구분</label><label className={styles.check}><input type="checkbox" checked={wholeWord} onChange={e=>setWholeWord(e.target.checked)}/>어절 일치</label></div>

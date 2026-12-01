@@ -68,16 +68,16 @@ tx.onerror=()=>reject(tx.error);};}),data);
   // Open through the real settings control, including the mobile sidebar.
   if(width===360)await page.getByRole('button',{name:'사이드바 열기',exact:true}).click();
   await page.locator('[data-settings-opener]').first().click();
-  await page.getByRole('button',{name:'저장 · 백업',exact:true}).click();
+  await page.getByRole('button',{name:'저장과 백업',exact:true}).click();
   await page.getByRole('button',{name:'책으로 내보내기',exact:true}).click();
   const dialog=()=>page.getByRole('dialog',{name:'책으로 내보내기',exact:true}),group=name=>dialog().getByRole('group',{name,exact:true}),frame=()=>page.frameLocator('iframe[title="책 쪽 미리보기"]');
   await dialog().waitFor();assert.equal(await dialog().getByRole('textbox',{name:'책 제목',exact:true}).inputValue(),'우주 너머의 책');
   assert.equal(await dialog().getByRole('textbox',{name:'책 저자',exact:true}).inputValue(),'합성 작가');
   await dialog().getByRole('button',{name:'설정으로 돌아가기',exact:true}).click();
   assert.equal(await page.getByRole('button',{name:'책으로 내보내기',exact:true}).evaluate(el=>el===document.activeElement),true);
-  await page.getByRole('button',{name:'가져오기 · 내보내기',exact:true}).click();
+  await page.getByRole('button',{name:'가져오기와 내보내기',exact:true}).click();
   await page.getByRole('tab',{name:'내보내기',exact:true}).click();
-  await page.getByRole('button',{name:'책으로 내보내기 · PDF / EPUB / HTML',exact:true}).click();
+  await page.getByRole('button',{name:'책으로 내보내기 (PDF, EPUB, HTML)',exact:true}).click();
   await dialog().getByRole('textbox',{name:'책 제목',exact:true}).fill(`검증 책 ${width}`);
   // Actual keyboard selection, then consecutive paper/layout/font controls.
   await chooseOption(dialog().getByRole('combobox',{name:'책 용지',exact:true}),'trade');
@@ -166,7 +166,7 @@ return b.left<root.getBoundingClientRect().left||b.right>root.getBoundingClientR
   // The last book settings for this work come back on this device after a reload.
 
   if(width===360)await page.getByRole('button',{name:'사이드바 열기',exact:true}).click();
-  await page.locator('[data-settings-opener]').first().click();await page.getByRole('button',{name:'저장 · 백업',exact:true}).click();await page.getByRole('button',{name:'책으로 내보내기',exact:true}).click();
+  await page.locator('[data-settings-opener]').first().click();await page.getByRole('button',{name:'저장과 백업',exact:true}).click();await page.getByRole('button',{name:'책으로 내보내기',exact:true}).click();
   assert.equal(await dialog().getByRole('textbox',{name:'책 제목',exact:true}).inputValue(),`검증 책 ${width}`);assert.equal(await group('책 파일 형식').getByRole('button',{name:'EPUB',exact:true}).getAttribute('aria-pressed'),'true');
   await group('책 파일 형식').getByRole('button',{name:'PDF',exact:true}).click();assert.equal(await selectedValue(dialog().getByRole('combobox',{name:'책 용지',exact:true})),'trade');assert.equal(await selectedValue(dialog().getByRole('combobox',{name:'책 글꼴',exact:true})),'wanted');
   await dialog().getByRole('button',{name:'닫기',exact:true}).click();assert.equal(JSON.stringify(await stored()),before,'remembered settings stay out of the workspace');

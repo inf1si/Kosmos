@@ -86,7 +86,7 @@ const settings = () => page.getByRole('dialog', { name: '설정', exact: true })
 
 const tools = () => page.locator('.notes-workspace').count().then(count => page.locator(count ? '.notes-tools' : '.studio-tools'));
 
-const children = [['backup', '백업과 복구', '백업과 복구'], ['interchange', '가져오기 · 내보내기', '문서 가져오기 · 내보내기'], ['template', '템플릿', '템플릿'], ['trash', '휴지통', '휴지통'], ['note-import', '노트 가져오기', '노트 가져오기']];
+const children = [['backup', '백업과 복구', '백업과 복구'], ['interchange', '가져오기와 내보내기', '문서 가져오기와 내보내기'], ['template', '템플릿', '템플릿'], ['trash', '휴지통', '휴지통'], ['note-import', '노트 가져오기', '노트 가져오기']];
 
 async function focused(locator) {
     try { await page.waitForFunction(el => el === document.activeElement, await locator.elementHandle()); }
@@ -98,7 +98,7 @@ async function openSettings() {
 
     if (!(await nav.isVisible())) await page.getByRole('button', { name: '사이드바 열기', exact: true }).click();
     await nav.getByRole('button', { name: '설정', exact: true }).click();
-    await settings().getByRole('button', { name: '저장 · 백업', exact: true }).click();
+    await settings().getByRole('button', { name: '저장과 백업', exact: true }).click();
 }
 
 async function child([id, label, title]) {
@@ -115,7 +115,7 @@ async function child([id, label, title]) {
 async function back(dialog, [id, label]) {
     await dialog.getByRole('button', { name: '설정으로 돌아가기', exact: true }).click();
     await settings().waitFor();
-    assert.equal(await settings().getByRole('button', { name: '저장 · 백업', exact: true }).getAttribute('aria-pressed'), 'true', `${id}: return to data section`);
+    assert.equal(await settings().getByRole('button', { name: '저장과 백업', exact: true }).getAttribute('aria-pressed'), 'true', `${id}: return to data section`);
     assert.equal(await selectedValue(settings().getByRole('combobox', { name: '자동 복구 지점 간격' })), '5', `${id}: keep chosen value`);
     await focused(settings().getByRole('button', { name: label, exact: true }));
     assert.equal(await page.locator('.modal[role="dialog"]').count(), 1, `${id}: child dismissed`);
