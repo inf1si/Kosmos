@@ -1,10 +1,5 @@
-/** Interface text of the public pages. Korean is the source; every other language must name every key (checked by the type below). */
+/** Interface text of the public pages. Korean is the source; every other language must name every key (checked by the type below). Slots are written `{name}`. */
 export type MessageVars=Record<string,string|number>;
-
-/** A string with `{name}` slots, or a function for wording that changes with a number. */
-export type Message=string|((vars:MessageVars)=>string);
-
-const count=(vars:MessageVars)=>Number(vars.count)||0;
 
 export const ko={
   'site.description':'소설과 설정집을 읽는 서재.',
@@ -93,11 +88,11 @@ export const ko={
   'privacy.title':'개인정보 및 데이터 이용 안내',
   'privacy.description':'Orbis Tertius의 원고 저장, Google Drive 백업, 선택적 AI 대화에 대한 데이터 이용 안내.',
   'privacy.back':'홈으로 돌아가기',
-} satisfies Record<string,Message>;
+} satisfies Record<string,string>;
 
 export type MessageKey=keyof typeof ko;
 
-export const en:Record<MessageKey,Message>={
+export const en:Record<MessageKey,string>={
   'site.description':'A library of fiction and its world guides.',
   'untitled':'Untitled',
   'header.home':'Orbis Tertius home',
@@ -113,7 +108,7 @@ export const en:Record<MessageKey,Message>={
   'language.label':'Language',
   'home.browse':'Browse the library',
   'home.studio':'Author’s studio',
-  'home.facts':vars=>`${count(vars)===1?'1 work':'{count} works'} · Last published {date}`,
+  'home.facts':'{count} works · Last published {date}',
   'home.recent':'Recently published',
   'footer.about':'About',
   'footer.home':'Home',
@@ -124,7 +119,7 @@ export const en:Record<MessageKey,Message>={
   'book.download':'Download',
   'library.meta':'Library',
   'library.title':'Works',
-  'library.count':vars=>count(vars)===1?'1 work':'{count} works',
+  'library.count':'{count} works',
   'library.last':'Last published {date}',
   'library.preview':'On-device preview · includes sample works',
   'library.sort':'Sort',
@@ -172,7 +167,7 @@ export const en:Record<MessageKey,Message>={
   'wiki.loading':'Opening the world guide.',
   'wiki.missing':'There is no public world guide.',
   'wiki.title':'World guide',
-  'wiki.count':vars=>count(vars)===1?'1 public entry':'{count} public entries',
+  'wiki.count':'{count} public entries',
   'wiki.search':'Search the world guide',
   'wiki.searchPlaceholder':'Search entries',
   'wiki.of':'An entry of {title}',
@@ -185,6 +180,9 @@ export const en:Record<MessageKey,Message>={
   'privacy.description':'How Orbis Tertius handles manuscript storage, Google Drive backups and optional AI conversations.',
   'privacy.back':'Back to home',
 };
+
+/** English wording when `count` is exactly 1, for the keys whose general form is plural. */
+export const enSingular:Partial<Record<MessageKey,string>>={'home.facts':'1 work · Last published {date}','library.count':'1 work','wiki.count':'1 public entry'};
 
 /** Colour family names in English; Korean names stay with the options in theme-toggle. */
 export const paletteNamesEn={violet:'Violet',cassette:'Cassette',cyber:'Cyber',ink:'Ink',columbia:'Columbia',nasapunk:'NASApunk',diesel:'Diesel',noir:'Noir',forerunner:'Ruins',spartan:'117',redbook:'Red Book',silmaril:'Earendel',babel:'Babel',infinity:'Infinite',hitchhiker:'Hitchhiker',tron:'Grid',matrix:'Matrix',protoss:'Armada',tatooine:'Twin Suns',empire:'Empire',odyssey:'Odyssey',nostromo:'Mother',inquiry:'Inquiry',singularity:'Singularity',essence:'Essence',relic:'Relic',orbit:'Orbit'} as const;

@@ -26,7 +26,7 @@
 
 ## 구현
 
-- 사전: [`src/lib/i18n/messages.ts`](../src/lib/i18n/messages.ts). 한국어 `ko`가 원본이고 `en`은 `Record<MessageKey,Message>`라 키가 빠지면 타입 검사가 실패한다. 문구는 `{이름}` 자리를 쓰고, 수에 따라 바뀌는 영어는 함수로 쓴다. 색 계열 영어 이름 `paletteNamesEn`, 원고 글꼴 영어 이름 `fontNamesEn`.
+- 사전: [`src/lib/i18n/messages.ts`](../src/lib/i18n/messages.ts). 한국어 `ko`가 원본이고 `en`은 `Record<MessageKey,string>`이라 키가 빠지면 타입 검사가 실패한다. 문구는 `{이름}` 자리를 쓰고, 영어의 개수가 1일 때 문구는 `enSingular`에 따로 둔다. 색 계열 영어 이름 `paletteNamesEn`, 원고 글꼴 영어 이름 `fontNamesEn`.
 - 도우미: [`src/lib/i18n/index.ts`](../src/lib/i18n/index.ts)의 `translator(locale)`가 `t`·`date`·`number`를 준다. 서버 컴포넌트와 메타데이터는 [`src/lib/i18n/server.ts`](../src/lib/i18n/server.ts)의 `requestTranslator()`, 클라이언트는 [`locale-provider.tsx`](../src/components/locale-provider.tsx)의 `useTranslator()`·`useLocaleChoice()`.
 - 공개 페이지는 원래 요청마다 그렸고(`force-dynamic`), 루트 레이아웃이 쿠키를 읽어 데이터 이용 안내·집필실도 요청마다 그린다.
 - 데이터 이용 안내 영어판: [`src/app/privacy/notice-en.tsx`](../src/app/privacy/notice-en.tsx).
