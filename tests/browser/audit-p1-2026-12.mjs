@@ -105,8 +105,14 @@ try {
     assert.equal(state.find(tab => tab.selected)?.title, inactive.title, 'tapping an icon tab selects it');
     await studio.locator('.doc-tab:not(.active)').first().tap();
 
+    // Since 2026-12 the font controls sit behind 더 보기 on a phone; open it to compare the order.
+    await studio.getByRole('button', { name: '편집 도구 더 보기' }).tap();
+
     const order = await studio.locator('.editor-toolbar').evaluate(bar => {
-        const x = el => el.getBoundingClientRect().left;
+        // Reading order: row first, then position in the row.
+        const x = el => { const b = el.getBoundingClientRect();
+
+            return b.top * 10000 + b.left; };
 
         return { bold: x(bar.querySelector('[aria-label="굵게"]')), font: x(bar.querySelector('.toolbar-type')) };
     });
