@@ -95,18 +95,17 @@ function BookEntry({pub:p,number,downloads,onOpen}:{pub:Publication;number?:stri
 
 /** Home below the title: the facts line (Korean only; English puts the count in the library link), the links, then the latest work with its date. Nothing about the shelf shows when it is empty or unreadable. */
 export function HomeShelf({initial,localPreview,introClassName,title,linkClassNames}:{initial:Publication[];localPreview:boolean;introClassName:string;title:ReactNode;linkClassNames:{row:string;primary:string;quiet:string}}){
-  const {data,loading,downloads}=usePublicData(initial,localPreview),{t,date}=useTranslator();
+  const {data,loading,downloads}=usePublicData(initial,localPreview),{t,number}=useTranslator();
   const latest=loading||!data.length?null:data.reduce((a,b)=>new Date(b.publishedAt).getTime()>new Date(a.publishedAt).getTime()?b:a);
-  const facts=latest?t('home.facts',{count:data.length,date:date(latest.publishedAt)}):'';
 
   return <>
-    <section className={introClassName} aria-labelledby="home-title">{title}{facts&&<p className="home-facts">{facts}</p>}<div className={linkClassNames.row}><Link className={linkClassNames.primary} href="/library">{t(data.length>1&&!loading?'home.browseAll':'home.browse',{count:data.length})} <span aria-hidden="true">↗</span></Link><Link className={linkClassNames.quiet} href="/studio">{t('home.studio')} <span aria-hidden="true">→</span></Link></div></section>
+    <section className={introClassName} aria-labelledby="home-title">{title}{latest&&<p className="home-count">{t('library.title')} <strong>{number(data.length)}</strong></p>}<div className={linkClassNames.row}><Link className={linkClassNames.primary} href="/library">{t('home.browse')} <span aria-hidden="true">↗</span></Link><Link className={linkClassNames.quiet} href="/studio">{t('home.studio')} <span aria-hidden="true">→</span></Link></div></section>
     {latest&&<section className="home-recent" aria-labelledby="home-recent-title"><h2 id="home-recent-title">{t('home.recent')}</h2><div className="book-list"><BookEntry pub={latest} downloads={downloads}/></div></section>}
   </>;
 }
 
 export function Library({initial,localPreview,error,author:initialAuthor}:{initial:Publication[];localPreview:boolean;error?:string;author?:string}){
-  const {data,loading,author,downloads}=usePublicData(initial,localPreview,initialAuthor),{t,date}=useTranslator();
+  const {data,loading,author,downloads}=usePublicData(initial,localPreview,initialAuthor),{t}=useTranslator();
   const [sort,setSort]=useState<LibrarySort>('author');
   const [ready,setReady]=useState(false);
   const returnLocation=useRef<ReturnType<typeof libraryLocation>>(null);
@@ -144,9 +143,8 @@ export function Library({initial,localPreview,error,author:initialAuthor}:{initi
   }
 
   const ordered=sortPublications(data,sort);
-  const latest=data.length?date(Math.max(...data.map(p=>new Date(p.publishedAt).getTime()))):'';
 
-  return <div className="public-site"><PublicHeader/><main className="library"><div className="library-heading"><h1>{t('library.title')}</h1>{!loading&&!error&&<span>{t('library.count',{count:data.length})}</span>}{latest&&<small>{t('library.last',{date:latest})}</small>}</div>{localPreview&&<div className="preview-label">{t('library.preview')}</div>}{error&&<p role="alert">{error}</p>}
+  return <div className="public-site"><PublicHeader/><main className="library"><div className="library-heading"><h1>{t('library.title')}</h1>{!loading&&!error&&<span>{t('library.count',{count:data.length})}</span>}</div>{localPreview&&<div className="preview-label">{t('library.preview')}</div>}{error&&<p role="alert">{error}</p>}
     {!error&&<div className="library-sort"><label>{t('library.sort')}<Select aria-label={t('library.sortLabel')} value={sort} onChange={value=>{const next=librarySort(value);setSort(next);
 
 try{localStorage.setItem(LIBRARY_SORT_KEY,next);}catch{}}}>{Object.keys(librarySortLabels).map(key=><option key={key} value={key}>{t(`library.sort.${librarySort(key)}`)}</option>)}</Select></label></div>}

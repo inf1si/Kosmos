@@ -36,8 +36,11 @@ try {
         await page.goto(`${base}/library`, { waitUntil: 'networkidle' });
         await page.getByRole('heading', { name: '수록 작품' }).waitFor();
         assert.equal(await lang(page), 'ko', 'Korean by default');
-        const koreanDate = (await page.locator('.library-heading small').textContent()).replace('마지막 공개 ', '');
+        assert.equal(await page.locator('.library-heading small').count(), 0, 'the date sits on each work, not in the heading');
+        assert.equal(await page.locator('.library-heading span').textContent(), '1', 'the count beside 수록 작품 is a bare number');
+        const koreanDate = (await page.locator('.book-actions > span').first().textContent()).replace(/ 공개$/, '');
         assert.match(koreanDate, /^\d{4}\. \d{1,2}\. \d{1,2}\.$/, 'Korean date form unchanged');
+        assert.ok(await page.locator('.book-actions > span').first().isVisible(), `${width}: each work shows its date`);
 
         // Header popover: language first, then the colour families, under one 화면 title.
         await page.getByRole('button', { name: /^테마 · / }).click();
@@ -59,7 +62,6 @@ try {
         // Server-rendered after a reload, with English dates and counts.
         await page.reload({ waitUntil: 'networkidle' });
         await page.getByRole('heading', { name: 'Works' }).waitFor();
-        assert.match(await page.locator('.library-heading small').textContent(), /^Last published [A-Z][a-z]{2} \d{1,2}, \d{4}$/);
         assert.equal(await page.locator('.library-heading span').textContent(), '1', 'the count beside Works is a bare number');
         assert.match(await page.locator('.book-actions > span').first().textContent(), /^Published [A-Z][a-z]{2} \d{1,2}, \d{4}$/);
         assert.equal(await page.title(), 'Library | Orbis Tertius');

@@ -1,5 +1,5 @@
 // Local preview only (dev server without Supabase variables): the home page shelf facts and latest work, and one public header.
-// Home shows "수록 작품 N편 · 마지막 공개 <date>" and the most recently published work as a library entry; an empty shelf shows neither.
+// Home shows the shelf count under the title ("수록 작품 N") and the most recently published work, which carries its own date; an empty shelf shows neither.
 // Home, about, privacy and the library share the same .public-header, and the home footer links 자기소개.
 // In English the count moves into the library link and the date stays on the latest work.
 import assert from 'node:assert/strict';
@@ -67,11 +67,16 @@ try {
         await storeWorkspace(page, data);
         await page.goto(`${base}/`, { waitUntil: 'networkidle' });
 
-        const facts = page.locator('.home-facts');
-        await facts.waitFor();
+        // The count stays under the title on its own; the date sits on the latest work.
+        const count = page.locator('.home-count');
+        await count.waitFor();
+        assert.equal(await count.textContent(), '수록 작품 2', 'the count of the whole shelf');
+        assert.equal(await count.locator('strong').textContent(), '2');
         const date = await page.evaluate(() => new Date('2026-11-20T09:00:00.000Z').toLocaleDateString('ko-KR'));
-        assert.equal(await facts.textContent(), `수록 작품 2편 · 마지막 공개 ${date}`, 'facts count the shelf and date the latest publication');
         const recent = page.getByRole('region', { name: '최근 공개' });
+        assert.equal(await recent.locator('.book-actions > span').textContent(), `${date} 공개`, 'the latest work carries its date');
+        assert.ok(await recent.locator('.book-actions > span').isVisible(), `${width}: the date is visible`);
+        assert.equal(await page.getByRole('link', { name: /^서재 둘러보기/ }).count(), 1);
         assert.equal(await recent.locator('.book-entry').count(), 1, 'one latest work');
         assert.equal(await recent.locator('.book-info h2').textContent(), '나중에 공개한 작품', 'the latest by date, not the first on the shelf');
         assert.equal(await recent.locator('.book-no').count(), 0, 'no shelf number on the home page');
@@ -95,11 +100,11 @@ try {
         await page.locator('footer').getByRole('link', { name: '자기소개', exact: true }).click();
         await page.waitForURL('**/about');
 
-        // English spreads the same facts: no facts line, the count in the library link, the date on the latest work.
+        // English places the same facts the same way.
         await context.addCookies([{ name: 'orbis-locale', value: 'en', url: base }]);
         await page.goto(`${base}/`, { waitUntil: 'networkidle' });
-        await page.getByRole('link', { name: /^Browse all 2 works/ }).waitFor();
-        assert.equal(await page.locator('.home-facts').count(), 0, 'English: no facts line');
+        await page.getByRole('link', { name: /^Browse the library/ }).waitFor();
+        assert.equal(await page.locator('.home-count').textContent(), 'Works 2', 'English: the count under the title');
         const recentEn = page.getByRole('region', { name: 'Recently published' });
         assert.equal(await recentEn.locator('.book-info h2').textContent(), '나중에 공개한 작품');
         const englishDate = await page.evaluate(() => new Date('2026-11-20T09:00:00.000Z').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }));
@@ -112,7 +117,7 @@ try {
         await storeWorkspace(page, { ...data, works: [] });
         await page.goto(`${base}/`, { waitUntil: 'networkidle' });
         await page.getByRole('link', { name: /서재 둘러보기/ }).waitFor();
-        assert.equal(await page.locator('.home-facts, .home-recent').count(), 0, 'empty shelf: no facts, no latest work');
+        assert.equal(await page.locator('.home-count, .home-recent').count(), 0, 'empty shelf: no count, no latest work');
         await context.close();
     }
 
