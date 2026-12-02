@@ -102,7 +102,7 @@ GitHub Actions에서 Encrypted database and assets backup → Run workflow로 �
 
 이후 사용자가 두 주소 저장을 보고했고 변수 이름을 확인했다. 첫 DB 백업이 실패한 뒤 Healthchecks에 실패 신호가 도착했지만 이후 사용자가 실패 메일 수신을 확인했다. 누락 알림은 별도 시험한다. 업로더는 고정된 단계와 오류 분류만 출력한다. CLI 원문에는 연결 주소·SQL 등이 포함될 수 있으므로 원문을 공개 로그로 전환하지 않는다. Drive 감시 변수는 새 Vercel 배포에 반영한 뒤 실제 신호를 확인한다.
 
-Healthchecks.io에서 Drive와 DB용 check를 따로 만들고 각 알림 연결을 시험한다. Drive: 24시간 주기 + 12시간 grace. DB: UTC `23 18 * * *` + 12시간 grace. DB 작업은 30분 제한이며 start 신호를 사용하므로 실행 중 grace도 맞춘다. 최초 정상 ping 후 알림을 활성화하고 fail 신호·36시간 누락을 시험한다. [감시 API](https://healthchecks.io/docs/http_api/).
+Healthchecks.io에서 Drive와 DB용 check를 따로 만들고 각 알림 연결을 시험한다. Drive: 24시간 주기 + 12시간 grace. DB: UTC `23 18 * * *` + 24시간 grace. 2026-10-22~12-01 예약 실행 40회는 모두 성공했지만 GitHub schedule이 3~14시간 늦게 시작해 12시간 grace에서는 Down·Up이 반복됐으므로 2026-12-02 24시간으로 늘리기로 했다(사용자 Healthchecks 설정). DB 작업은 30분 제한이며 start 신호를 사용하므로 실행 중 grace도 맞춘다. 최초 정상 ping 후 알림을 활성화하고 fail 신호·36시간 누락을 시험한다. [감시 API](https://healthchecks.io/docs/http_api/).
 
 Vercel Production의 `BACKUP_HEALTHCHECK_URL`은 Drive check, GitHub의 `DB_BACKUP_HEALTHCHECK_URL`은 DB check를 쓴다. 시간·성공/실패만 전송하고 오류 본문·원고·계정 식별자는 보내지 않는다. URL 값은 공개하지 않는다. 설정된 URL이 있다는 것과 실제 알림을 수신했다는 것은 다르다.
 
