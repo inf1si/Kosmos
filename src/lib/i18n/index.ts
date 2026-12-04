@@ -41,7 +41,7 @@ export function translator(locale:Locale):Translator{
 
       return text.replace(/\{(\w+)\}/g,(slot,name:string)=>name in vars?String(vars[name]):slot);
     },
-    date:value=>new Date(value).toLocaleDateString(tag,locale==='en'?{year:'numeric',month:'short',day:'numeric'}:undefined),
+    date:value=>new Date(value).toLocaleDateString(tag,locale==='en'?{year:'numeric',month:'short',day:'numeric',timeZone:'Asia/Seoul'}:{timeZone:'Asia/Seoul'}),
     number:value=>value.toLocaleString(tag),
   };
 }

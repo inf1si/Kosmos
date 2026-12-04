@@ -213,7 +213,8 @@ export async function runBackup(){
   const onStage=next=>{phase=next;console.log(`백업 단계: ${next}`);};
 
   try{
-    await ping(config,'start');
+    try{await ping(config,'start');}catch{/* Monitor ping outage must not block the backup itself. */}
+
     const bytes=await buildEncrypted(config,directory,onStage),keys=retentionKeys();
     onStage('R2 업로드와 재읽기');
     const s3=new S3Client({region:'auto',endpoint:`https://${config.account}.r2.cloudflarestorage.com`,credentials:{accessKeyId:config.accessKey,secretAccessKey:config.secretKey},maxAttempts:3});

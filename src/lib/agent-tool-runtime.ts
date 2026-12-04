@@ -145,7 +145,7 @@ return meta?[{id:meta.id,name:meta.name}]:[];});};
     const {query,url}=z.object({query:z.string().trim().min(1),url:z.string().nullable()}).parse(input),result=await researchAgentWeb(query,url||undefined);
     await recordAgentEvent(run,{id:callId,title:url?'웹 페이지 읽기':'Google 웹 조사',detail:result.text,sources:result.sources,...result.searchHtml&&{searchHtml:result.searchHtml}});
 
-    return result;
+    return {text:result.text,sources:result.sources};
   }
 
   if(name==='remember'){

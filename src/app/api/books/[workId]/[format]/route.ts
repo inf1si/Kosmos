@@ -25,9 +25,9 @@ export async function GET(request:Request,{params}:{params:Promise<{workId:strin
   if(!parsed.success)return Response.json({error:'파일 정보를 확인하세요.'},{status:502,headers});
   const file=parsed.data;
   // A download, rather than a signed URL, checks current RLS again and streams without a buffered Function response.
-  const result=await client.storage.from(bookDownloadBucket).download(file.object_path,undefined,{signal:request.signal});
+  const result=await client.storage.from(bookDownloadBucket).download(file.object_path,undefined,{signal:request.signal}).asStream();
 
   if(result.error||!result.data)return missing();
 
-  return new Response(result.data.stream(),{headers:{...headers,'Content-Type':bookDownloadTypes[file.format],'Content-Disposition':bookAttachment(file.filename)}});
+  return new Response(result.data,{headers:{...headers,'Content-Type':bookDownloadTypes[file.format],'Content-Disposition':bookAttachment(file.filename)}});
 }

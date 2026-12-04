@@ -12,7 +12,7 @@ if(!reader)throw new SyntaxError('빈 요청입니다.');const chunks:Uint8Array
 
 if(part.done)break;bytes+=part.value.byteLength;
 
-if(bytes>maxBytes){await reader.cancel();throw new BodyLimitError('본문 크기를 초과했습니다.');}
+if(bytes>maxBytes){await reader.cancel().catch(()=>{});throw new BodyLimitError('본문 크기를 초과했습니다.');}
 
 chunks.push(part.value);}}finally{reader.releaseLock();}
 
@@ -24,7 +24,12 @@ return result;
 }
 
 export async function readLimitedJson(source:Request|Response,maxBytes:number):Promise<JsonValue>{
-  const parsed=jsonValueSchema.safeParse(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await readLimitedBytes(source,maxBytes))));
+  let text:string;
+
+  try{text=new TextDecoder('utf-8',{fatal:true}).decode(await readLimitedBytes(source,maxBytes));}
+  catch(error){if(error instanceof BodyLimitError||error instanceof SyntaxError)throw error;throw new SyntaxError('UTF-8 본문 형식을 확인하세요.');}
+
+  const parsed=jsonValueSchema.safeParse(JSON.parse(text));
 
   if(!parsed.success)throw new SyntaxError('JSON 값의 형식을 확인하세요.');
 

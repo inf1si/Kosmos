@@ -1,5 +1,20 @@
 # 구현 검증
 
+## 2026-12-04 — 코드 리뷰 결함 수정
+
+- 기준 main `c3c8ea3` (PR #155 병합 뒤).
+- **신규 회귀 테스트 ([`tests/code-review-fixes.test.ts`](tests/code-review-fixes.test.ts)) 6건**:
+  - 병합 적용(`resolveAgentCommit`) 직후 되돌리기에서 다른 문서 편집·첨부 메타 보존 확인.
+  - PGlite 실제 SQL 마이그레이션 순차 적용: 기존 `20261008055311`에서 44메시지 AI 대화 노트 휴지통 저장 거절(Red) → 신규 `20261204120000` 적용 후 저장 통과 및 홀수 대화 거절 유지(Green), `agent_commit_workspace`의 `workspace_revisions` 50건 상한 정리와 반영 후 `agent_record_step` 거절 확인.
+  - `editorExtensions` 각주·설정 링크 `parseDOM`/`toDOM`, `Superscript` `sup:not([data-note-id])` 제외, `uniqueFootnoteIdPlugin` 중복 ID 재발급 확인.
+  - `AgentLanguageModel` 직렬화 하위 호환 + `runId`/`workflow` 보존, `publicAgentUrl` 숫자 시작 공개 도메인(`3m.com`, `11st.co.kr`) 허용 및 IP 차단, `agentRunRecord` 속성 변경 기록 확인.
+  - HWP 5.0 2GiB `root.size` 거절, AI 모델 쿠키 300초 시계 오차 허용, 잘못된 UTF-8 `SyntaxError`, 4MiB 초과 백업 다운로드 사전 차단(`storage.read` 0회), 과거 100MiB 초과 리비전 첨부 정리 후 현재 원고 백업 성공, Google Drive `orderBy=modifiedTime desc` 확인.
+- **전체 정적·단위·빌드 검사**: `pnpm lint` (341개 파일·19개 규칙, 경고 0·오류 0), `pnpm typecheck` 통과, `pnpm test` 377/377 통과 (신규 6건 + `tests/i18n.test.ts` `Asia/Seoul` 고정 시간대 확인 포함), `NEXT_FONT_GOOGLE_MOCKED_RESPONSES` 모의 글꼴 프로덕션 빌드(`pnpm build`) 통과.
+- **로컬 Chrome 실제 브라우저 검증 (`ALLOW_LOCAL_PREVIEW=true pnpm exec next start`, Google Chrome 158)**:
+  - 편집기 각주 추가·설정 링크 추가 → `Ctrl+A`·`Ctrl+C`·`Ctrl+V` 실제 클립보드 복사/붙여넣기 → 각주 4개 모두 `data-note-text` 보존 및 고유 `data-note-id` 발급, 설정 링크 `data-wiki-id` 유지, 새로고침 후 IndexedDB 영속 유지 및 붙여넣은 각주 팝오버 표시, 페이지 오류 0건 확인. (최초 검증에서 `@tiptap/extension-superscript`가 `<sup>`를 가로채던 추가 결함을 발견·수정 후 재검증 통과.)
+  - [`tests/browser/locale-switch.mjs`](tests/browser/locale-switch.mjs) (1280·360px), [`tests/browser/home-shelf.mjs`](tests/browser/home-shelf.mjs) (1280·360px) 통과.
+- **미확인**: 운영 Supabase DB 마이그레이션(`20261204120000_fix_trash_and_agent_guards.sql`) 적용, 실제 Supabase 계정 로그인·Realtime·Vertex AI·Google Drive·R2 운영 환경, Safari·실기기 휴대폰, GitHub Actions CI.
+
 ## 2026-12-02 — DB 백업 감시 Down·Up 반복 원인
 
 - 사용자: "백업 DB가 다운됐다가 올라갔다가 하는데 왜이럴까"

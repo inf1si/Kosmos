@@ -47,10 +47,10 @@ test('Counts keep their unit and dates name what they date', () => {
   assert.equal(translator('en').t('book.published', { date: 'Dec 1, 2026' }), 'Published Dec 1, 2026');
 });
 
-test('Korean dates keep the form the pages used before', () => {
-  const at = '2026-12-01T03:00:00Z';
-  assert.equal(translator('ko').date(at), new Date(at).toLocaleDateString('ko-KR'));
-  assert.match(translator('en').date(at), /^(Nov 30|Dec 1), 2026$/);
+test('Korean and English dates use a fixed Asia/Seoul timezone across server and browser', () => {
+  const at = '2026-12-01T18:00:00Z';
+  assert.equal(translator('ko').date(at), '2026. 12. 2.');
+  assert.equal(translator('en').date(at), 'Dec 2, 2026');
 });
 
 test('metadata follows the language', () => {

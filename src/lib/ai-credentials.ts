@@ -53,7 +53,7 @@ if(iv.length!==12||tag.length!==16)return null;
     const decipher=createDecipheriv('aes-256-gcm',encryptionKey(env),iv);decipher.setAAD(aad(userId,provider));decipher.setAuthTag(tag);
     const payload=payloadSchema.parse(JSON.parse(Buffer.concat([decipher.update(Buffer.from(parts[2],'base64url')),decipher.final()]).toString('utf8')));
 
-    if(payload.expiresAt<=now||payload.expiresAt>now+AI_CREDENTIAL_TTL)return null;
+    if(payload.expiresAt<=now||payload.expiresAt>now+AI_CREDENTIAL_TTL+300)return null;
 
     if(payload.models&&!payload.models.includes(payload.model))return null;
 

@@ -31,11 +31,11 @@ export async function latestOffsiteBackup(){const{config,storage}=connections();
 
 return raw?backupReportSchema.parse(JSON.parse(new TextDecoder().decode(raw))):null;}
 
-export async function downloadOffsiteBackup(){const{config,storage}=connections();const raw=await storage.read(`${config.prefix}/${config.authorId}/latest.json`,4096);
+export async function downloadOffsiteBackup(maxBytes=100*1024*1024){const{config,storage}=connections();const raw=await storage.read(`${config.prefix}/${config.authorId}/latest.json`,4096);
 
 if(!raw)throw new Error('정상 백업 기록이 없습니다.');const report=backupReportSchema.parse(JSON.parse(new TextDecoder().decode(raw)));
 
-return readOffsiteArchive(report,config.prefix,config.authorId,storage);}
+return readOffsiteArchive(report,config.prefix,config.authorId,storage,maxBytes);}
 
 export async function runOffsiteBackup(){
   const{config,storage,signal}=connections();
