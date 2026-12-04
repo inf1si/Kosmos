@@ -16,17 +16,17 @@ export function googleDriveStorage(config:Config,signal:AbortSignal,fetcher:type
 
 if(!response.ok)throw new Error('Google 백업 연결을 갱신하지 못했습니다.');const data=z.object({access_token:z.string().min(1),scope:z.string().optional()}).parse(await readLimitedJson(response,8192));
 
-if(data.scope&&data.scope.split(/\s+/).some(scope=>scope!=='https://www.googleapis.com/auth/drive.file'))throw new Error('Google 연결은 drive.file 권한만 사용해 다시 승인하세요.');
+if(data.scope&&data.scope.trim().split(/\s+/).filter(Boolean).some(scope=>scope!=='https://www.googleapis.com/auth/drive.file'))throw new Error('Google 연결은 drive.file 권한만 사용해 다시 승인하세요.');
 
 return data.access_token;})();}
 
-  async function call(url:string,init:RequestInit={}){const response=await fetcher(url,{...init,headers:{...init.headers,Authorization:`Bearer ${await token()}`},signal});
+  async function call(url:string,init:RequestInit={}){const response=await fetcher(url,{...init,redirect:'error',headers:{...init.headers,Authorization:`Bearer ${await token()}`},signal});
 
 if(!response.ok)throw new Error('Google Drive 백업 요청에 실패했습니다. 저장 공간과 연결 상태를 확인하세요.');
 
 return response;}
 
-  async function list(property:string,value:string){const query=new URLSearchParams({q:`trashed = false and appProperties has { key='${property}' and value='${value}' }`,fields:'files(id,name)',pageSize:'10'});const response=await call(`https://www.googleapis.com/drive/v3/files?${query}`);
+  async function list(property:string,value:string){const query=new URLSearchParams({q:`trashed = false and appProperties has { key='${property}' and value='${value}' }`,fields:'files(id,name)',orderBy:'modifiedTime desc',pageSize:'10'});const response=await call(`https://www.googleapis.com/drive/v3/files?${query}`);
 
 return z.object({files:z.array(fileSchema)}).parse(await readLimitedJson(response,16384)).files;}
 
@@ -58,7 +58,7 @@ return readLimitedBytes(response,maxBytes);},
 
 if(!location)throw new Error('Google 업로드 주소를 받지 못했습니다.');const url=new URL(location);
 
-if(url.protocol!=='https:'||url.hostname!=='www.googleapis.com'||!url.pathname.startsWith('/upload/drive/v3/files')||url.username||url.password)throw new Error('안전하지 않은 업로드 주소입니다.');
+if(url.protocol!=='https:'||url.hostname!=='www.googleapis.com'||url.port&&url.port!=='443'||!url.pathname.startsWith('/upload/drive/v3/files')||url.username||url.password)throw new Error('안전하지 않은 업로드 주소입니다.');
       const done=await call(location,{method:'PUT',headers:{'Content-Type':type},body:Uint8Array.from(bytes).buffer});ids.set(key,fileSchema.parse(await readLimitedJson(done,4096)).id);
     },
   };

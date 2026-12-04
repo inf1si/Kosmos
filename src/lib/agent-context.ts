@@ -10,7 +10,7 @@ type ToolMessage=Extract<PromptMessage,{role:'tool'}>;
 
 type ToolOutput=Extract<ToolMessage['content'][number],{type:'tool-result'}>['output'];
 
-const STAGED=new Set(['문서 만들기','폴더 만들기','문서 이동','이름 변경','이어 쓰기','문장 수정']);
+const STAGED=new Set(['문서 만들기','폴더 만들기','문서 이동','이름 변경','속성 변경','이어 쓰기','문장 수정']);
 
 /** What a past run changed, appended to its answer so the next turn knows which documents moved. The app writes it, not the model. */
 export function agentRunRecord(run:Pick<AgentRunView,'events'|'operations'|'applied_version'|'reverted'>):string{

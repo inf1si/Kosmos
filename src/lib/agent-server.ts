@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { workspaceSchema } from './model';
 import { wikiPageSchema,wikiScopeRowSchema,wikiMissing,type WikiPage,type WikiRole } from './agent-wiki';
-import { agentRunSchema,agentRunViewSchema,agentSessionSchema,agentMemorySchema,agentHash,captureAgentScope,applyAgentOperations,restoreAgentScope,validateAgentWorkspace,agentMergeApply,agentMergeRevert,type AgentRun,type AgentEvent,type AgentOperation } from './writing-agent';
+import { agentRunSchema,agentRunViewSchema,agentSessionSchema,agentMemorySchema,agentEventSchema,agentHash,captureAgentScope,validateAgentWorkspace,resolveAgentCommit,type AgentRun,type AgentEvent,type AgentOperation } from './writing-agent';
 
 export function agentAdmin(){
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -35,26 +35,25 @@ export async function agentWorkspace(run:AgentRun){
 }
 
 export async function recordAgentEvent(run:AgentRun,event:AgentEvent,operation?:AgentOperation){
-  const result=await agentAdmin().rpc('agent_record_step',{p_id:run.id,p_workflow:run.workflow_id,p_event:event,p_operation:operation||null});
+  const safeEvent=agentEventSchema.parse(event);
+  const result=await agentAdmin().rpc('agent_record_step',{p_id:run.id,p_workflow:run.workflow_id,p_event:safeEvent,p_operation:operation||null});
 
   if(result.error)throw new Error('작업 기록을 저장하지 못했습니다.');
 }
 
-export async function commitAgentChanges(id:string,owner:string,revert=false){
-  const run=await readAgentRun(id);
+export async function commitAgentChanges(id:string,owner:string,revert=false,workflow?:string){
+  const run=await readAgentRun(id,workflow);
+  const allowedStatus=revert?run.status==='completed':workflow?run.status==='running':run.status==='completed';
 
-  if(run.owner_id!==owner||run.mode==='discuss'||(!revert&&!['running','completed'].includes(run.status)))throw new Error('이 작업의 변경을 적용할 수 없습니다.');
+  if(run.owner_id!==owner||run.mode==='discuss'||!allowedStatus)throw new Error('이 작업의 변경을 적용할 수 없습니다.');
 
   if(run.reverted)throw new Error('되돌리거나 버린 변경입니다.');
 
   if(!revert&&run.applied_version!==null)return {version:run.applied_version};
 
   if(revert&&(run.applied_version===null||run.reverted))throw new Error('되돌릴 변경이 없습니다.');
-  const {state,version}=await agentWorkspace(run),current=captureAgentScope(state,run.snapshot.scope);
-
-  // An untouched scope takes the whole change back or forth; otherwise only a change whose own documents did not move since merges in.
-  const untouched=await agentHash(current)===(revert?run.applied_hash:run.base_hash);
-  const merged=untouched?(revert?restoreAgentScope(state,run.snapshot):applyAgentOperations(state,run.snapshot.scope,run.operations)):(revert?agentMergeRevert:agentMergeApply)(state,run.snapshot,run.operations);
+  const {state,version}=await agentWorkspace(run);
+  const merged=await resolveAgentCommit(state,run.snapshot,run.operations,run.base_hash,revert);
 
   if(!merged)throw new Error(revert?'되돌릴 문서가 적용 뒤에 바뀌었습니다. 원고 복구 이력에서 되돌리세요.':'에이전트가 고친 문서나 문서 구조가 작업 뒤에 바뀌었습니다. 변경을 다시 비교하세요.');
   const next=validateAgentWorkspace(merged);

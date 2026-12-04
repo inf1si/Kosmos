@@ -42,14 +42,22 @@ return{data,loading,author,downloads};
 }
 
 /** The author's copyright line, dated from the earliest to the latest publication shown on the page. */
+function seoulYear(value:string|Date){
+  const date=value instanceof Date?value:new Date(value);
+
+  if(Number.isNaN(date.getTime()))return NaN;
+
+  return Number(new Intl.DateTimeFormat('en-US',{year:'numeric',timeZone:'Asia/Seoul'}).format(date));
+}
+
 function copyrightNotice(author:string,dates:string[]){
   if(!author)return '';
 
-  const years=dates.flatMap(date=>{const year=new Date(date).getFullYear();
+  const years=dates.flatMap(date=>{const year=seoulYear(date);
 
     return Number.isFinite(year)?[year]:[];});
 
-  const first=years.length?Math.min(...years):new Date().getFullYear(),last=years.length?Math.max(...years):first;
+  const first=years.length?Math.min(...years):seoulYear(new Date()),last=years.length?Math.max(...years):first;
 
   return `© ${first===last?first:`${first}–${last}`} ${author}. All rights reserved.`;
 }
@@ -90,7 +98,7 @@ return <Link className="book-cover" href={`/read/${pub.workId}`} onNavigate={onO
 function BookEntry({pub:p,number,downloads,onOpen}:{pub:Publication;number?:string;downloads:BookDownload[];onOpen?:()=>void}){
   const {t,date}=useTranslator();
 
-  return <article className="book-entry" id={`library-work-${p.workId}`}><BookCover pub={p} onOpen={onOpen}/><div className="book-info"><span className="book-category">{number&&<><span className="book-no">{number}</span><span className="book-dot">{t('book.numberSeparator')}</span></>}<span className="book-kind">{t('book.kind')}</span></span><Link href={`/read/${p.workId}`} onNavigate={onOpen}><h2>{p.title}</h2></Link><p className="book-subtitle">{p.subtitle}</p><p className="book-description">{p.description}</p><div className="book-actions"><Link className="book-read" href={`/read/${p.workId}`} onNavigate={onOpen}>{t('book.read')}<span aria-hidden="true">→</span></Link>{p.wiki.length>0&&<Link className="book-wiki" href={`/wiki/${p.workId}`}>{t('book.wiki')}</Link>}<BookDownloadMenu files={downloads.filter(file=>file.work_id===p.workId)}/><span>{t('book.published',{date:date(p.publishedAt)})}</span></div></div><div className="book-excerpt"><span>{t('book.excerpt')}</span><p>{plainText(p.scenes[0].content).split('\n\n').find(text=>text.trim())?.replace(/\s+/g,' ').trim()}</p></div></article>;
+  return <article className="book-entry" id={`library-work-${p.workId}`}><BookCover pub={p} onOpen={onOpen}/><div className="book-info"><span className="book-category">{number&&<><span className="book-no">{number}</span><span className="book-dot">{t('book.numberSeparator')}</span></>}<span className="book-kind">{t('book.kind')}</span></span><Link href={`/read/${p.workId}`} onNavigate={onOpen}><h2>{p.title}</h2></Link><p className="book-subtitle">{p.subtitle}</p><p className="book-description">{p.description}</p><div className="book-actions"><Link className="book-read" href={`/read/${p.workId}`} onNavigate={onOpen}>{t('book.read')}<span aria-hidden="true">→</span></Link>{p.wiki.length>0&&<Link className="book-wiki" href={`/wiki/${p.workId}`}>{t('book.wiki')}</Link>}<BookDownloadMenu files={downloads.filter(file=>file.work_id===p.workId)}/><span>{t('book.published',{date:date(p.publishedAt)})}</span></div></div><div className="book-excerpt"><span>{t('book.excerpt')}</span><p>{p.scenes[0]?plainText(p.scenes[0].content).split('\n\n').find(text=>text.trim())?.replace(/\s+/g,' ').trim():''}</p></div></article>;
 }
 
 /** Home below the title: the facts line (Korean only; English puts the count in the library link), the links, then the latest work with its date. Nothing about the shelf shows when it is empty or unreadable. */

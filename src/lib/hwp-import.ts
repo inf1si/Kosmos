@@ -164,9 +164,11 @@ while(s<0xfffffffa&&s!==END){if(out.length>maxSectors||s>=table.length)throw new
 
 return out;};
 
-  const read=(start:number,size:number)=>{const out=new Uint8Array(size);let at=0;
+  const MAX_HWP_BYTES=100*1024*1024;
 
-for(const s of chain(start,fat)){if(at>=size)break;const part=bytes.subarray(offset(s),Math.min(offset(s)+sectorSize,bytes.length)).subarray(0,size-at);out.set(part,at);at+=part.length;}
+  const read=(start:number,size:number)=>{if(size>MAX_HWP_BYTES)throw new Error(`${label}: 한글 문서가 너무 큽니다.`);const sectors=chain(start,fat),actual=Math.min(size,sectors.length*sectorSize);const out=new Uint8Array(actual);let at=0;
+
+for(const s of sectors){if(at>=actual)break;const part=bytes.subarray(offset(s),Math.min(offset(s)+sectorSize,bytes.length)).subarray(0,actual-at);out.set(part,at);at+=part.length;}
 
 return out;};
 
@@ -192,19 +194,26 @@ for(let i=0;i<raw.length/4;i++)miniFat.push(mv.getUint32(i*4,true));}
 
   const miniStream=root.size?read(root.start,root.size):new Uint8Array();
   const cutoff=u32(0x38),streams=new Map<string,Uint8Array>(),seen=new Set<number>();
+  let totalBytes=miniStream.length;
 
   const visit=(id:number,prefix:string)=>{
     if(id===0xffffffff||id>=entries.length||seen.has(id))return;seen.add(id);const e=entries[id];
     visit(e.left,prefix);visit(e.right,prefix);
     const name=prefix+e.name;
 
-    if(e.type===2){if(e.size>100*1024*1024)throw new Error(`${label}: 한글 문서가 너무 큽니다.`);
+    if(e.type===2){if(e.size>MAX_HWP_BYTES)throw new Error(`${label}: 한글 문서가 너무 큽니다.`);
 
-if(e.size<cutoff){const out=new Uint8Array(e.size);let at=0;
+      let stream:Uint8Array;
 
-for(const s of chain(e.start,miniFat)){if(at>=e.size)break;const part=miniStream.subarray(s*miniSize,s*miniSize+miniSize).subarray(0,e.size-at);out.set(part,at);at+=part.length;}
+      if(e.size<cutoff){const sectors=chain(e.start,miniFat),actual=Math.min(e.size,sectors.length*miniSize);stream=new Uint8Array(actual);let at=0;
 
-streams.set(name,out);}else streams.set(name,read(e.start,e.size));}
+for(const s of sectors){if(at>=actual)break;const part=miniStream.subarray(s*miniSize,s*miniSize+miniSize).subarray(0,actual-at);stream.set(part,at);at+=part.length;}}
+      else stream=read(e.start,e.size);
+
+      totalBytes+=stream.length;
+
+      if(totalBytes>MAX_HWP_BYTES)throw new Error(`${label}: 한글 문서가 너무 큽니다.`);
+      streams.set(name,stream);}
     else if(e.type===1)visit(e.child,`${name}/`);
   };
 
@@ -214,11 +223,31 @@ return streams;
 }
 
 async function inflateRaw(data:Uint8Array,label:string):Promise<Uint8Array>{
-  try{const stream=new Blob([Uint8Array.from(data).buffer]).stream().pipeThrough(new DecompressionStream('deflate-raw'));const out=new Uint8Array(await new Response(stream).arrayBuffer());
+  const MAX_INFLATE=100*1024*1024;
 
-if(out.length>100*1024*1024)throw new Error('too large');
+  try{
+    const stream=new Blob([Uint8Array.from(data).buffer]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    const reader=stream.getReader(),chunks:Uint8Array[]=[];let total=0;
 
-return out;}
+    try{
+      for(;;){
+        const part=await reader.read();
+
+        if(part.done)break;
+        total+=part.value.byteLength;
+
+        if(total>MAX_INFLATE){await reader.cancel().catch(()=>{});throw new Error('too large');}
+
+        chunks.push(part.value);
+      }
+    }finally{reader.releaseLock();}
+
+    const out=new Uint8Array(total);let at=0;
+
+    for(const c of chunks){out.set(c,at);at+=c.length;}
+
+    return out;
+  }
   catch{throw new Error(`${label}: 한글 문서 본문의 압축을 풀지 못했습니다.`);}
 }
 
@@ -229,8 +258,8 @@ return out;}
 export async function hwpToHtml(bytes:Uint8Array,label:string):Promise<HwpResult>{
   const streams=compoundStreams(bytes,label),header=streams.get('FileHeader');
 
-  if(!header||!String.fromCharCode(...header.subarray(0,17)).startsWith('HWP Document File'))throw new Error(`${label}: 한글 문서(hwp) 형식이 아닙니다.`);
-  const flags=new DataView(header.buffer,header.byteOffset).getUint32(36,true);
+  if(!header||header.byteLength<40||!String.fromCharCode(...header.subarray(0,17)).startsWith('HWP Document File'))throw new Error(`${label}: 한글 문서(hwp) 형식이 아닙니다.`);
+  const flags=new DataView(header.buffer,header.byteOffset,header.byteLength).getUint32(36,true);
 
   if(flags&2)throw new Error(`${label}: 암호가 걸린 한글 문서입니다. 한글에서 암호를 해제한 뒤 다시 저장하세요.`);
 
@@ -263,7 +292,7 @@ for(let i=0;i+2<=size;){const ch=dv.getUint16(o+i,true);
 
           if(ch===9)text+=' ';
 
-          if(ch===11){const id=String.fromCharCode(dv.getUint8(o+i+5),dv.getUint8(o+i+4),dv.getUint8(o+i+3),dv.getUint8(o+i+2));
+          if(ch===11&&i+6<=size){const id=String.fromCharCode(dv.getUint8(o+i+5),dv.getUint8(o+i+4),dv.getUint8(o+i+3),dv.getUint8(o+i+2));
 
 if(id==='tbl ')tables=true;else if(id==='gso ')objects=true;}
 

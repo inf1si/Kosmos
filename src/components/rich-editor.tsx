@@ -5,6 +5,7 @@ import { documentTitle } from '@/lib/model';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import type { AnyExtension } from '@tiptap/core';
+import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { Bold, Italic, Underline, Undo2, Redo2, AlignLeft, AlignCenter, Quote, Link2, MessageSquareText, Minus, Columns2, ChevronLeft, ChevronRight, ListChecks, MoreHorizontal, ImagePlus, AtSign } from 'lucide-react';
 import { NovelDocument, RichNode, plainText, uid } from '@/lib/model';
 import { IconButton, Popover, type PopoverAnchor } from './primitives';
@@ -49,10 +50,11 @@ export function RichEditor({doc,onChange,wiki,onWikiClick,readonly=false,heading
   // Phones show the tools marked data-keep; 더 보기 unfolds the rest onto more rows (studio.css).
   const [moreTools,setMoreTools]=useState(false);
   const [dialog,setDialog]=useState<'note'|'wiki'|null>(null);const [note,setNote]=useState('');const [target,setTarget]=useState(wiki[0]?.id||'');
-  const [selection,setSelection]=useState<{from:number;to:number}>({from:0,to:0});const [,render]=useState(0);
+  const effectiveTarget=wiki.some(d=>d.id===target)?target:(wiki[0]?.id||'');
+  const [selection,setSelection]=useState<{from:number;to:number}>({from:0,to:0});const selectionDoc=useRef<ProseMirrorNode|null>(null);const [,render]=useState(0);
   const scrollRef=useRef<HTMLDivElement>(null);const hideTimer=useRef<number|undefined>(undefined);const [preview,setPreview]=useState<{kind:'wiki'|'note'|'reference';id:string;top:number;left:number;reference?:InternalReference}|null>(null);
   const previewLocked=useRef(false);
-  const lastContent=useRef<string|null>(null);const imageInput=useRef<HTMLInputElement>(null);const [imageBusy,setImageBusy]=useState(false);
+  const lastContent=useRef<string|null>(null);const emittedQueue=useRef<string[]>([]);const imageInput=useRef<HTMLInputElement>(null);const [imageBusy,setImageBusy]=useState(false);
 
   const editor=useEditor({immediatelyRender:false,editable:!readonly,autofocus:autofocus?'end':false,
     extensions:[...editorExtensions,InternalReferenceNode,...(noteTools?.extensions||[])],
@@ -64,7 +66,9 @@ if(element&&event.ctrlKey){onWikiClick(element.getAttribute('data-wiki-id')!);
 return true;}
 
 return false;}},
-    onUpdate:({editor:e})=>onChange(e.getJSON()),onSelectionUpdate:()=>render(x=>x+1),onTransaction:()=>render(x=>x+1),
+    onUpdate:({editor:e})=>{const json=e.getJSON(),serialized=JSON.stringify(json);emittedQueue.current.push(serialized);
+
+if(emittedQueue.current.length>50)emittedQueue.current.shift();onChange(json);},onSelectionUpdate:()=>render(x=>x+1),onTransaction:()=>render(x=>x+1),
   });
 
   useEffect(()=>{editor?.setEditable(!readonly,false);},[editor,readonly]);
@@ -73,9 +77,14 @@ return false;}},
 
 if(lastContent.current===source)return;
     const first=lastContent.current===null;lastContent.current=source;
+    const emittedIndex=emittedQueue.current.indexOf(source);
 
-    // AI/external changes must reach the mounted editor; local keystrokes already match it.
-    if(!first&&source!==JSON.stringify(editor.getJSON()))editor.commands.setContent(doc.content,{emitUpdate:false});
+    if(emittedIndex>=0){emittedQueue.current.splice(0,emittedIndex+1);
+
+return;}
+
+    // AI/external changes must reach the mounted editor; local keystrokes already match or superseded it.
+    if(!first&&source!==JSON.stringify(editor.getJSON())){emittedQueue.current=[];editor.commands.setContent(doc.content,{emitUpdate:false});}
   },[editor,doc.content]);
   useEffect(()=>{
     if(!editor||!searchJump||searchJump.targetId!==doc.id)return;
@@ -99,7 +108,13 @@ if(lastContent.current===source)return;
   },[editor,searchJump,doc.id,onSearchJump]);
   useEffect(()=>{const bar=toolbarRef.current;
 
-if(!bar)return;const measure=()=>setOverflow({before:bar.scrollLeft>2,after:bar.scrollWidth-bar.clientWidth-bar.scrollLeft>2});const observer=new ResizeObserver(measure);observer.observe(bar);bar.addEventListener('scroll',measure);measure();
+if(!bar)return;
+
+const measure=()=>setOverflow(prev=>{const before=bar.scrollLeft>2,after=bar.scrollWidth-bar.clientWidth-bar.scrollLeft>2;
+
+return prev.before===before&&prev.after===after?prev:{before,after};});
+
+const observer=new ResizeObserver(measure);observer.observe(bar);bar.addEventListener('scroll',measure);measure();
 
 return()=>{observer.disconnect();bar.removeEventListener('scroll',measure);};},[toolbarEnd]);
 
@@ -124,7 +139,7 @@ if(previewLocked.current)return;hideTimer.current=window.setTimeout(()=>setPrevi
 
   /** 각주·설정 연결 창은 선택한 글자 바로 아래에 붙인다. 선택 위치가 화면 밖이면 누른 도구 버튼에 붙인다. */
   function openDialog(type:'note'|'wiki',button:HTMLElement){
-    if(!editor)return;const {from,to}=editor.state.selection;setSelection({from,to});
+    if(!editor)return;const {from,to}=editor.state.selection;setSelection({from,to});selectionDoc.current=editor.state.doc;
     dialogAnchor.current={getBoundingClientRect:()=>{
       const box=scrollRef.current?.getBoundingClientRect();
 
@@ -164,7 +179,13 @@ if(previewLocked.current)return;hideTimer.current=window.setTimeout(()=>setPrevi
         <IconButton label="본문에 이미지 넣기" disabled={readonly||imageBusy} onClick={()=>imageInput.current?.click()}><ImagePlus size={16}/></IconButton>
         <input ref={imageInput} type="file" hidden aria-label="본문에 넣을 이미지" accept="image/png,image/jpeg,image/webp" onChange={e=>{const file=e.target.files?.[0];e.target.value='';
 
-if(!file||!editor)return;const position=captureEditorTarget(editor),imageSelection=editor.state.selection.empty?position.cursor:{from:position.from,to:position.to};setImageBusy(true);void noteTools.onImage(file).then(id=>{if(!targetIsCurrent(editor,position))throw new Error('노트가 바뀌었습니다. 첨부는 보관했으니 원하는 위치에 다시 넣으세요.');editor.chain().focus().setTextSelection(imageSelection).insertContent({type:'noteImage',attrs:{assetId:id,alt:file.name}}).run();}).catch(error=>alert(error instanceof Error?error.message:'이미지를 넣지 못했습니다.')).finally(()=>setImageBusy(false));}}/></>}
+if(!file||!editor)return;let position:ReturnType<typeof captureEditorTarget>;
+
+try{position=captureEditorTarget(editor);}catch(error){alert(error instanceof Error?error.message:'이미지를 넣을 본문 위치를 먼저 선택하세요.');
+
+return;}
+
+const imageSelection=editor.state.selection.empty?position.cursor:{from:position.from,to:position.to};setImageBusy(true);void noteTools.onImage(file).then(id=>{if(!targetIsCurrent(editor,position))throw new Error('노트가 바뀌었습니다. 첨부는 보관했으니 원하는 위치에 다시 넣으세요.');editor.chain().focus().setTextSelection(imageSelection).insertContent({type:'noteImage',attrs:{assetId:id,alt:file.name}}).run();}).catch(error=>alert(error instanceof Error?error.message:'이미지를 넣지 못했습니다.')).finally(()=>setImageBusy(false));}}/></>}
       <IconButton label="인용" disabled={readonly} onClick={()=>editor?.chain().focus().toggleBlockquote().run()}><Quote size={16}/></IconButton>
       <IconButton label="장면 구분선" disabled={readonly} onClick={()=>editor?.chain().focus().setHorizontalRule().run()}><Minus size={16}/></IconButton>
       <span className="toolbar-divider"/>
@@ -190,8 +211,14 @@ if(ref&&references){references.onPreview(ref);closePreview();}else showPreview(e
     {editor&&references&&!readonly&&<EditorReferences editor={editor} sourceId={doc.id}/>}
     {aiTools&&editor&&!readonly&&<EditorCommands editor={editor} scope={aiTools.scope} onLink={()=>openDialog('wiki',editor.view.dom)} onFootnote={()=>openDialog('note',editor.view.dom)} onImage={noteTools?pickImage:undefined} onContinue={aiTools.onContinue}/>}
     {editor&&!readonly&&<EditorPositionMenu editor={editor} note={!!noteTools} onLink={()=>openDialog('wiki',editor.view.dom)} onFootnote={()=>openDialog('note',editor.view.dom)} onImage={noteTools?pickImage:undefined} onReference={references?.onPreview} onWiki={onWikiClick} onOpen={closePreview} onEditing={value=>{previewLocked.current=value;window.clearTimeout(hideTimer.current);}}/>}
-    <Popover open={dialog==='note'} onOpenChange={open=>{if(!open)setDialog(null);}} anchor={dialogAnchor} width={320} title="각주 추가" onReturnFocus={()=>editor?.commands.focus()}><textarea autoFocus value={note} onChange={e=>setNote(e.target.value)} placeholder="각주 내용" rows={5}/><div className="popover-actions"><button className="primary" disabled={!note.trim()} onClick={()=>{editor?.chain().focus().setTextSelection(selection.to).insertContent({type:'footnote',attrs:{noteId:uid(),text:note.trim()}}).run();setDialog(null);setNote('');}}>각주 삽입</button></div></Popover>
-    <Popover open={dialog==='wiki'} onOpenChange={open=>{if(!open)setDialog(null);}} anchor={dialogAnchor} width={300} title={linkCopy.title} onReturnFocus={()=>editor?.commands.focus()}><Select aria-label={linkCopy.select} value={target} onChange={value=>setTarget(value)}>{wiki.map(d=><option key={d.id} value={d.id}>{documentTitle(d)}</option>)}</Select><div className="popover-actions"><button className="primary" disabled={!target} onClick={()=>{if(selection.from===selection.to){const text=wiki.find(d=>d.id===target)?.title||'설정';editor?.chain().focus().setTextSelection(selection.from).insertContent({type:'text',text,marks:[{type:'wikiLink',attrs:{targetId:target}}]}).run();}else editor?.chain().focus().setTextSelection(selection).setMark('wikiLink',{targetId:target}).run();setDialog(null);}}>연결</button></div></Popover>
+    <Popover open={dialog==='note'} onOpenChange={open=>{if(!open)setDialog(null);}} anchor={dialogAnchor} width={320} title="각주 추가" onReturnFocus={()=>editor?.commands.focus()}><textarea autoFocus value={note} onChange={e=>setNote(e.target.value)} placeholder="각주 내용" rows={5}/><div className="popover-actions"><button className="primary" disabled={!note.trim()} onClick={()=>{if(editor&&selectionDoc.current&&editor.state.doc.eq(selectionDoc.current)){editor.chain().focus().setTextSelection(selection.to).insertContent({type:'footnote',attrs:{noteId:uid(),text:note.trim()}}).run();}
+
+setDialog(null);setNote('');}}>각주 삽입</button></div></Popover>
+    <Popover open={dialog==='wiki'} onOpenChange={open=>{if(!open)setDialog(null);}} anchor={dialogAnchor} width={300} title={linkCopy.title} onReturnFocus={()=>editor?.commands.focus()}><Select aria-label={linkCopy.select} value={effectiveTarget} onChange={value=>setTarget(value)}>{wiki.map(d=><option key={d.id} value={d.id}>{documentTitle(d)}</option>)}</Select><div className="popover-actions"><button className="primary" disabled={!effectiveTarget} onClick={()=>{const chosen=wiki.find(d=>d.id===effectiveTarget);
+
+if(editor&&chosen&&selectionDoc.current&&editor.state.doc.eq(selectionDoc.current)){if(selection.from===selection.to){const text=documentTitle(chosen);editor.chain().focus().setTextSelection(selection.from).insertContent({type:'text',text,marks:[{type:'wikiLink',attrs:{targetId:effectiveTarget}}]}).run();}else editor.chain().focus().setTextSelection(selection).unsetMark('link').setMark('wikiLink',{targetId:effectiveTarget}).run();}
+
+setDialog(null);}}>연결</button></div></Popover>
   </div>;
 }
 

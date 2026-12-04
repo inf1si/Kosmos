@@ -68,7 +68,7 @@ export function StudioProvider({children,localPreview}:{children:ReactNode;local
   const conflictRef=useRef<Conflict|null>(null);const [epoch,setEpoch]=useState(0);const [lastExportAt,setLastExportAt]=useState<string|null>(null);
   const recordRef=useRef<LocalRecord|null>(null);const saveQueue=useRef<Promise<void>>(Promise.resolve());
   const channelRef=useRef<BroadcastChannel|null>(null);const cloudId=useRef<string|null>(null);
-  const syncing=useRef(false);const timer=useRef<ReturnType<typeof setTimeout>|null>(null);const pending=useRef(0);
+  const syncing=useRef(false);const syncPromise=useRef<Promise<void>|null>(null);const timer=useRef<ReturnType<typeof setTimeout>|null>(null);const pending=useRef(0);
   const openedFor=useRef<string|null|undefined>(undefined);
   const [joined,setJoined]=useState<Record<string,number>>({});const updateRef=useRef<StudioContextValue['update']>(()=>{});
   const syncError=useRef<string|null>(null);
@@ -119,91 +119,105 @@ return next?.state??state;});
   },[]);
 
   const syncNow=useCallback(async()=>{
-    if(!cloudConfigured||!cloudId.current||syncing.current||conflictRef.current)return;
-    await saveQueue.current;
+    if(syncPromise.current)return syncPromise.current;
 
-    if(!navigator.onLine){setStatus('연결 끊김, 이 기기에 저장됨');
+    if(!cloudConfigured||!cloudId.current||conflictRef.current)return;
 
-return;}
+    const run=(async()=>{
+      for(let pass=0;pass<5;pass++){
+        await saveQueue.current;
 
-    const targetNamespace=namespaceRef.current,targetCloudId=cloudId.current;
-    const r=await db.workspaces.get(targetNamespace);
-
-if(!r?.dirty||syncing.current||conflictRef.current)return;
-    syncing.current=true;setStatus('클라우드 동기화 중');
-    const operation=r.pendingRequest?.baseVersion===r.cloudVersion?r.pendingRequest:{id:uid(),localVersion:r.localVersion,baseVersion:r.cloudVersion,data:r.data};
-    let recovered=false;
-
-    try{
-      await db.transaction('rw',db.workspaces,async()=>{const row=await db.workspaces.get(targetNamespace);
-
-if(row)await db.workspaces.put({...row,pendingRequest:operation});});
-      const result=await saveCloud(targetCloudId,operation.baseVersion,operation.data,operation.id);
-
-      if(namespaceRef.current!==targetNamespace)return;
-
-      if(result.status==='conflict'){
-        if(await joinAgent(result.payload!,result.version,operation.baseVersion)){recovered=true;
+        if(!navigator.onLine){setStatus('연결 끊김, 이 기기에 저장됨');
 
 return;}
 
-        try{await checkpoint(namespaceRef.current,dataRef.current!,'클라우드 충돌, 기기 원고');}catch{setError('충돌 원고를 이력에 저장하지 못했습니다. ZIP으로 보관하세요.');}
+        const targetNamespace=namespaceRef.current,targetCloudId=cloudId.current;
 
-        showConflict({local:dataRef.current!,remote:result.payload!,remoteCloudVersion:result.version});
+        if(!targetCloudId||conflictRef.current)return;
+        const r=await db.workspaces.get(targetNamespace);
+
+        if(!r?.dirty||conflictRef.current)return;
+        syncing.current=true;setStatus('클라우드 동기화 중');
+        const operation=r.pendingRequest?.baseVersion===r.cloudVersion?r.pendingRequest:{id:uid(),localVersion:r.localVersion,baseVersion:r.cloudVersion,data:r.data};
+        let keepGoing=false;
+
+        try{
+          await db.transaction('rw',db.workspaces,async()=>{const row=await db.workspaces.get(targetNamespace);
+
+if(row&&namespaceRef.current===targetNamespace)await db.workspaces.put({...row,pendingRequest:operation});});
+          const result=await saveCloud(targetCloudId,operation.baseVersion,operation.data,operation.id);
+
+          if(namespaceRef.current!==targetNamespace)return;
+
+          if(result.status==='conflict'){
+            if(await joinAgent(result.payload!,result.version,operation.baseVersion)){keepGoing=true;continue;}
+
+            try{await checkpoint(targetNamespace,dataRef.current!,'클라우드 충돌, 기기 원고');}catch{setError('충돌 원고를 이력에 저장하지 못했습니다. ZIP으로 보관하세요.');}
+
+            showConflict({local:dataRef.current!,remote:result.payload!,remoteCloudVersion:result.version});
 
 return;
-      }
+          }
 
-      await db.transaction('rw',db.workspaces,async()=>{
-        const current=await db.workspaces.get(namespaceRef.current);
-
-if(!current)return;
-        const next={...current,cloudVersion:result.version,dirty:current.localVersion!==operation.localVersion,pendingRequest:undefined};
-        await db.workspaces.put(next);recordRef.current=next;
-        setStatus(next.dirty?'이 기기에 저장됨, 전송 대기':'클라우드 동기화됨');
-      });
-      const message=syncError.current;setError(value=>value===message?'':value);syncError.current=null;
-    }catch(e){
-      try{
-        if(!isRejectedLegacyTrashSave(e instanceof Error?e:undefined,operation.data))throw e;
-        const remote=await fetchCloud();
-
-        if(!remote||remote.id!==targetCloudId||namespaceRef.current!==targetNamespace)throw e;
-
-        // Serialize recovery with edits: use the latest local body, not the rejected snapshot.
-        const recovery=saveQueue.current.then(async()=>{
           await db.transaction('rw',db.workspaces,async()=>{
             const current=await db.workspaces.get(targetNamespace);
 
-            if(namespaceRef.current!==targetNamespace||cloudId.current!==targetCloudId||!current||current.pendingRequest?.id!==operation.id||current.cloudVersion!==operation.baseVersion)return;
+if(!current||namespaceRef.current!==targetNamespace)return;
+            const next={...current,cloudVersion:result.version,dirty:current.localVersion!==operation.localVersion,pendingRequest:undefined};
+            await db.workspaces.put(next);recordRef.current=next;
+            keepGoing=next.dirty;
+            setStatus(next.dirty?'이 기기에 저장됨, 전송 대기':'클라우드 동기화됨');
+          });
+          const message=syncError.current;setError(value=>value===message?'':value);syncError.current=null;
+        }catch(e){
+          try{
+            if(!isRejectedLegacyTrashSave(e instanceof Error?e:undefined,operation.data))throw e;
+            const remote=await fetchCloud();
 
-            if(current.localVersion!==recordRef.current?.localVersion){showConflict({local:dataRef.current!,remote:current.data,remoteLocalVersion:current.localVersion});
+            if(!remote||remote.id!==targetCloudId||namespaceRef.current!==targetNamespace)throw e;
+
+            // Serialize recovery with edits: use the latest local body, not the rejected snapshot.
+            const recovery=saveQueue.current.then(async()=>{
+              await db.transaction('rw',db.workspaces,async()=>{
+                const current=await db.workspaces.get(targetNamespace);
+
+                if(namespaceRef.current!==targetNamespace||cloudId.current!==targetCloudId||!current||current.pendingRequest?.id!==operation.id||current.cloudVersion!==operation.baseVersion)return;
+
+                if(current.localVersion!==recordRef.current?.localVersion){showConflict({local:dataRef.current!,remote:current.data,remoteLocalVersion:current.localVersion});
 
 return;}
 
-            const data=remote.version===current.cloudVersion?recoverLegacyTrash(current.data,remote.data):null;
+                const data=remote.version===current.cloudVersion?recoverLegacyTrash(current.data,remote.data):null;
 
-            if(!data){showConflict({local:dataRef.current!,remote:remote.data,remoteCloudVersion:remote.version});
+                if(!data){showConflict({local:dataRef.current!,remote:remote.data,remoteCloudVersion:remote.version});
 
 return;}
 
-            const next={...current,data,pendingRequest:undefined};
-            await db.workspaces.put(next);
+                const next={...current,data,pendingRequest:undefined};
+                await db.workspaces.put(next);
 
 if(namespaceRef.current!==targetNamespace)return;recordRef.current=next;
 
-            // Only an absent empty field is added; preserve edits already displayed/queued.
-            if(dataRef.current&&dataRef.current.trash===undefined)setCurrent({...dataRef.current,trash:data.trash});
-            recovered=true;setStatus('이 기기에 저장됨, 전송 대기');
-          });
-        });
+                // Only an absent empty field is added; preserve edits already displayed/queued.
+                if(dataRef.current&&dataRef.current.trash===undefined)setCurrent({...dataRef.current,trash:data.trash});
+                keepGoing=true;setStatus('이 기기에 저장됨, 전송 대기');
+              });
+            });
 
-        // A failed compatibility read/write must not poison subsequent local saves.
-        saveQueue.current=recovery.catch(()=>{});await recovery;
-      }catch(failure){const message=failure instanceof Error?failure.message:'클라우드 저장을 완료하지 못했습니다.';syncError.current=message;setError(message);setStatus('이 기기에 저장됨, 클라우드 재시도 필요');}
-    }finally{syncing.current=false;
+            // A failed compatibility read/write must not poison subsequent local saves.
+            saveQueue.current=recovery.catch(()=>{});await recovery;
+          }catch(failure){const message=failure instanceof Error?failure.message:'클라우드 저장을 완료하지 못했습니다.';syncError.current=message;setError(message);setStatus('이 기기에 저장됨, 클라우드 재시도 필요');
 
-if(recovered)queueMicrotask(()=>void syncNow());}
+return;}
+        }
+
+        if(!keepGoing)return;
+      }
+    })().finally(()=>{syncing.current=false;syncPromise.current=null;});
+
+    syncPromise.current=run;
+
+    return run;
   },[joinAgent,setCurrent,showConflict]);
 
   const scheduleSync=useCallback(()=>{if(timer.current)clearTimeout(timer.current);timer.current=setTimeout(()=>void syncNow(),1500);},[syncNow]);
@@ -219,22 +233,30 @@ return;}
     const edited=preserveWorkFavorites(preserveWorkShelves(withTemplates,base),base);
     const data={...edited,authorProfile:edited.authorProfile??base.authorProfile,works:edited.works.map(w=>applyNavigation(w,resolveNavigation(w))),updatedAt:new Date().toISOString()};setCurrent(data);setStatus('기기에 저장 중');pending.current++;
     const targetNamespace=namespaceRef.current;
-    saveQueue.current=saveQueue.current.then(async()=>{
-      if(conflictRef.current){pending.current--;
+
+    const step=saveQueue.current.then(async()=>{
+      if(conflictRef.current||namespaceRef.current!==targetNamespace){pending.current--;
 
 return;}
 
       try{
         const written=await writeLocal(targetNamespace,data,recordRef.current?.localVersion||0);
+
+        if(namespaceRef.current!==targetNamespace)return;
         recordRef.current=written;channelRef.current?.postMessage({version:written.localVersion});
         setStatus(cloudConfigured?'이 기기에 저장됨, 전송 대기':'이 기기에 저장됨');scheduleSync();
       }catch(e){
-        if(e instanceof LocalConflict){try{await checkpoint(targetNamespace,dataRef.current!,'다른 창과 충돌, 현재 원고');}catch{setError('충돌 원고를 이력에 저장하지 못했습니다. ZIP으로 보관하세요.');}
+        if(namespaceRef.current!==targetNamespace)return;
+
+        if(e instanceof LocalConflict&&e.remote){try{await checkpoint(targetNamespace,dataRef.current!,'다른 창과 충돌, 현재 원고');}catch{setError('충돌 원고를 이력에 저장하지 못했습니다. ZIP으로 보관하세요.');}
 
 showConflict({local:dataRef.current!,remote:e.remote.data,remoteLocalVersion:e.remote.localVersion});}
         else {setError('기기 저장 실패: 저장 공간과 브라우저 설정을 확인하세요.');setStatus('저장 실패, 백업 필요');}
       }finally{pending.current--;}
     });
+
+    // Keep the write queue self-healing so one unexpected failure cannot halt future saves.
+    saveQueue.current=step.catch(()=>{});
   },[scheduleSync,setCurrent,showConflict]);
 
   useEffect(()=>{updateRef.current=update;},[update]);
@@ -264,23 +286,38 @@ return;}
       try{
         if(uidValue){const author=await cloud().from('authors').select('user_id').eq('user_id',uidValue).single();
 
+if(disposed||openedFor.current!==uidValue)return;
+
 if(author.error||!author.data)throw new Error('이 계정에는 집필실 권한이 없습니다.');setUser(uidValue);}
 
         let row=await db.workspaces.get(ns);
 
         if(!row){row={namespace:ns,data:seedWorkspace(),localVersion:0,cloudVersion:0,dirty:false,lastExportAt:null};await db.workspaces.put(row);await checkpoint(ns,row.data,'처음 시작');}
 
-        if(disposed)return;recordRef.current=row;setCurrent(row.data);setLastExportAt(row.lastExportAt);setStatus(cloudConfigured?'클라우드 확인 중':'이 기기에 저장됨');
+        if(disposed||openedFor.current!==uidValue)return;recordRef.current=row;setCurrent(row.data);setLastExportAt(row.lastExportAt);setStatus(cloudConfigured?'클라우드 확인 중':'이 기기에 저장됨');
 
         if(uidValue){
-          const remote=await fetchCloud()||await initializeCloud(row.data);cloudId.current=remote.id;
+          const remote=await fetchCloud()||await initializeCloud(row.data);
 
-          if(row.dirty&&row.cloudVersion!==remote.version){if(!await joinAgent(remote.data,remote.version,row.cloudVersion))showConflict({local:row.data,remote:remote.data,remoteCloudVersion:remote.version});}
-          else if(!row.dirty){const next={...row,data:remote.data,cloudVersion:remote.version};await db.workspaces.put(next);recordRef.current=next;setCurrent(next.data);setStatus('클라우드 동기화됨');}
-          else scheduleSync();
+          if(disposed||openedFor.current!==uidValue)return;cloudId.current=remote.id;
+
+          if(row.dirty&&row.cloudVersion!==remote.version){
+            if(row.pendingRequest?.baseVersion===row.cloudVersion)scheduleSync();
+            else if(!await joinAgent(remote.data,remote.version,row.cloudVersion))showConflict({local:row.data,remote:remote.data,remoteCloudVersion:remote.version});
+          }else if(!row.dirty){
+            let applied:LocalRecord|null=null;
+            await db.transaction('rw',db.workspaces,async()=>{
+              const latest=await db.workspaces.get(ns);
+
+              if(!latest||latest.dirty||pending.current||disposed||openedFor.current!==uidValue)return;
+              const next={...latest,data:remote.data,cloudVersion:remote.version};await db.workspaces.put(next);applied=next;
+            });
+
+            if(applied&&!disposed&&openedFor.current===uidValue){recordRef.current=applied;setCurrent(remote.data);setStatus('클라우드 동기화됨');}
+          }else scheduleSync();
         }
-      }catch(e){setError(e instanceof Error?e.message:'원고를 불러오지 못했습니다.');setStatus('클라우드 연결 확인 필요');}
-      finally{if(!disposed)setLoading(false);}
+      }catch(e){if(!disposed&&openedFor.current===uidValue){setError(e instanceof Error?e.message:'원고를 불러오지 못했습니다.');setStatus('클라우드 연결 확인 필요');}}
+      finally{if(!disposed&&openedFor.current===uidValue)setLoading(false);}
     }
 
     if(cloudConfigured){
@@ -296,27 +333,42 @@ if(timer.current)clearTimeout(timer.current);};
     if(!state)return;
     const channel=new BroadcastChannel(`orbit:${namespace}`);channelRef.current=channel;
     channel.onmessage=async()=>{
-      if(pending.current||conflictRef.current){return;}
+      if(pending.current||conflictRef.current||namespaceRef.current!==namespace){return;}
 
       const remote=await db.workspaces.get(namespace);
 
-if(!remote||remote.localVersion<=(recordRef.current?.localVersion||0))return;
+if(!remote||namespaceRef.current!==namespace||remote.localVersion<=(recordRef.current?.localVersion||0))return;
       recordRef.current=remote;setCurrent(remote.data);setEpoch(x=>x+1);setStatus(cloudConfigured?'이 기기에 저장됨, 전송 대기':'이 기기에 저장됨');
     };
 
     const onUnload=(e:BeforeUnloadEvent)=>{if(pending.current||conflictRef.current){e.preventDefault();e.returnValue='';}};
 
     const reconnect=async()=>{
-      if(!cloudConfigured||!cloudId.current||pending.current||syncing.current)return;
+      if(!cloudConfigured||!cloudId.current||pending.current||syncing.current||conflictRef.current||namespaceRef.current!==namespace)return;
+      await saveQueue.current;
       const local=await db.workspaces.get(namespace);
 
-if(local?.dirty){void syncNow();
+if(!local||namespaceRef.current!==namespace)return;
+
+if(local.dirty){void syncNow();
 
 return;}
 
-      try{const remote=await fetchCloud();
+      try{
+        const expectedCloudId=cloudId.current,remote=await fetchCloud();
 
-if(remote&&local&&remote.version!==local.cloudVersion){const next={...local,data:remote.data,cloudVersion:remote.version,localVersion:local.localVersion+1};await db.workspaces.put(next);recordRef.current=next;setCurrent(next.data);setEpoch(x=>x+1);setStatus('클라우드 동기화됨');}}catch{/* Keep the local recovery copy on network failure. */}
+        if(!remote||remote.id!==expectedCloudId||remote.version<=local.cloudVersion||namespaceRef.current!==namespace)return;
+        await saveQueue.current;
+        let refreshed:LocalRecord|null=null;
+        await db.transaction('rw',db.workspaces,async()=>{
+          const latest=await db.workspaces.get(namespace);
+
+          if(!latest||latest.dirty||pending.current||conflictRef.current||namespaceRef.current!==namespace||remote.version<=latest.cloudVersion||latest.localVersion!==local.localVersion)return;
+          const next={...latest,data:remote.data,cloudVersion:remote.version,localVersion:latest.localVersion+1};await db.workspaces.put(next);refreshed=next;
+        });
+
+        if(refreshed&&namespaceRef.current===namespace){recordRef.current=refreshed;setCurrent(remote.data);setEpoch(x=>x+1);setStatus('클라우드 동기화됨');}
+      }catch{/* Keep the local recovery copy on network failure. */}
     };
 
     window.addEventListener('beforeunload',onUnload);window.addEventListener('online',reconnect);window.addEventListener('focus',reconnect);
@@ -636,11 +688,38 @@ return prepared.documentIds;
     const c=conflictRef.current;
 
 if(!c)return;
-    await checkpoint(namespace,c.local,'충돌 해결 전, 기기 원고');await checkpoint(namespace,c.remote,'충돌 해결 전, 다른 원고');
-    const row=await db.workspaces.get(namespace);
+    const targetNamespace=namespaceRef.current;
+    await saveQueue.current;
+    await checkpoint(targetNamespace,c.local,'충돌 해결 전, 기기 원고');await checkpoint(targetNamespace,c.remote,'충돌 해결 전, 다른 원고');
 
-if(!row)throw new Error('기기 원고가 없습니다.');
-    recordRef.current={...row,cloudVersion:c.remoteCloudVersion??row.cloudVersion};await db.workspaces.put(recordRef.current);
+    if(choice==='remote'&&c.remoteCloudVersion!==undefined){
+      const remoteData=structuredClone(c.remote);
+      let resolved:LocalRecord|null=null;
+
+      const step=saveQueue.current.then(()=>db.transaction('rw',db.workspaces,async()=>{
+        const row=await db.workspaces.get(targetNamespace);
+
+        if(!row)throw new Error('기기 원고가 없습니다.');
+        const next:LocalRecord={...row,data:remoteData,cloudVersion:c.remoteCloudVersion!,localVersion:row.localVersion+1,dirty:false,pendingRequest:undefined};
+        await db.workspaces.put(next);resolved=next;
+      }));
+
+      saveQueue.current=step.catch(()=>{});await step;
+
+      if(resolved&&namespaceRef.current===targetNamespace){recordRef.current=resolved;conflictRef.current=null;setConflict(null);setCurrent(remoteData);setEpoch(x=>x+1);setStatus('클라우드 동기화됨');channelRef.current?.postMessage({changed:true});}
+
+      return;
+    }
+
+    const prep=saveQueue.current.then(()=>db.transaction('rw',db.workspaces,async()=>{
+      const row=await db.workspaces.get(targetNamespace);
+
+      if(!row)throw new Error('기기 원고가 없습니다.');
+      const next:LocalRecord={...row,cloudVersion:c.remoteCloudVersion??row.cloudVersion,pendingRequest:undefined};
+      await db.workspaces.put(next);recordRef.current=next;
+    }));
+
+    saveQueue.current=prep.catch(()=>{});await prep;
     conflictRef.current=null;setConflict(null);update(()=>structuredClone(choice==='local'?c.local:c.remote));await flush();setEpoch(x=>x+1);
   }
 

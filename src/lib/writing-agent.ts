@@ -338,12 +338,24 @@ export function agentMergeRevert(state:Workspace,snapshot:AgentSnapshot,operatio
   if(current.work&&snapshot.work){
     const old=new Map(snapshot.work.documents.map(d=>[d.id,d]));
 
-    return restoreAgentScope(state,{...current,work:{...current.work,documents:current.work.documents.flatMap(d=>!ids.has(d.id)?[d]:old.has(d.id)?[old.get(d.id)!]:[]),navigation:structural?snapshot.work.navigation:current.work.navigation}});
+    return restoreAgentScope(state,{...current,work:{...current.work,documents:current.work.documents.flatMap(d=>!ids.has(d.id)?[d]:old.has(d.id)?[{...old.get(d.id)!,assetIds:d.assetIds,isPublic:d.isPublic,publicSummary:d.publicSummary}]:[]),navigation:structural?snapshot.work.navigation:current.work.navigation}});
   }
 
   const old=new Map(snapshot.notes.map(n=>[n.id,n]));
 
-  return restoreAgentScope(state,{...current,notes:current.notes.flatMap(n=>!ids.has(n.id)?[n]:old.has(n.id)?[old.get(n.id)!]:[]),navigation:structural?snapshot.navigation:current.navigation});
+  return restoreAgentScope(state,{...current,notes:current.notes.flatMap(n=>!ids.has(n.id)?[n]:old.has(n.id)?[{...old.get(n.id)!,assetIds:n.assetIds,box:n.box,pinned:n.pinned,linkedWorkIds:n.linkedWorkIds}]:[]),navigation:structural?snapshot.navigation:current.navigation});
+}
+
+/**
+ * Applies or reverts an agent run against the current workspace.
+ * On revert, only a scope still equal to the unmerged overlay uses restoreAgentScope; a merged apply always uses agentMergeRevert so unrelated edits survive.
+ */
+export async function resolveAgentCommit(state:Workspace,snapshot:AgentSnapshot,operations:readonly AgentOperation[],baseHash:string,revert:boolean):Promise<Workspace|null>{
+  const current=captureAgentScope(state,snapshot.scope);
+  const expectedHash=revert?await agentHash(agentOverlay(snapshot,operations)):baseHash;
+  const untouched=await agentHash(current)===expectedHash;
+
+  return untouched?(revert?restoreAgentScope(state,snapshot):applyAgentOperations(state,snapshot.scope,operations)):(revert?agentMergeRevert:agentMergeApply)(state,snapshot,operations);
 }
 
 /** Sections and tree nodes of a snapshot, in stored order. */

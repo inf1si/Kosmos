@@ -13,12 +13,19 @@ import { htmlParagraphAttrs,paragraphCss,inlineFontSize,listStyleType,validListS
 import { searchPlugin,searchJumpPlugin } from './editor-search';
 import { explicitWebAddress } from './editor-web-links';
 
+export function uniqueFootnoteIdPlugin(){return new Plugin({appendTransaction(transactions,_old,state){if(!transactions.some(t=>t.docChanged))return null;const tr=state.tr,seen=new Set<string>();state.doc.descendants((node,pos)=>{if(node.type.name!=='footnote')return;const parsed=z.string().min(1).safeParse(node.attrs.noteId),id=parsed.success?parsed.data:undefined;
+
+if(!id||seen.has(id)){const next=uid();seen.add(next);tr.setNodeMarkup(pos,undefined,{...node.attrs,noteId:next});}else seen.add(id);});
+
+return tr.docChanged?tr:null;}});}
+
 const Note=Node.create({name:'footnote',priority:1000,group:'inline',inline:true,atom:true,
-  addAttributes(){return {noteId:{default:null},text:{default:''}};},parseHTML(){return [{tag:'sup[data-note-id]'}];},
-  renderHTML({HTMLAttributes}){return ['sup',mergeAttributes({'data-note-id':HTMLAttributes.noteId,class:'editor-note',tabindex:0,role:'button','aria-label':'각주 내용 보기'}), '*'];},
+  addAttributes(){return {noteId:{default:null,parseHTML:el=>el.getAttribute('data-note-id')},text:{default:'',parseHTML:el=>el.getAttribute('data-note-text')||''}};},parseHTML(){return [{tag:'sup[data-note-id]',priority:100}];},
+  renderHTML({HTMLAttributes}){return ['sup',mergeAttributes({'data-note-id':HTMLAttributes.noteId,'data-note-text':HTMLAttributes.text,class:'editor-note',tabindex:0,role:'button','aria-label':'각주 내용 보기'}), '*'];},
+  addProseMirrorPlugins(){return [uniqueFootnoteIdPlugin()];},
 });
 
-const WikiLink=Mark.create({name:'wikiLink',inclusive:false,addAttributes(){return {targetId:{default:null}};},
+const WikiLink=Mark.create({name:'wikiLink',inclusive:false,addAttributes(){return {targetId:{default:null,parseHTML:el=>el.getAttribute('data-wiki-id')}};},
   parseHTML(){return [{tag:'span[data-wiki-id]'}];},renderHTML({HTMLAttributes}){return ['span',mergeAttributes({'data-wiki-id':HTMLAttributes.targetId,class:'editor-wiki-link'}),0];},
 });
 
@@ -69,7 +76,12 @@ export function trailingParagraphPlugin(){return new Plugin({appendTransaction:(
 
 const TrailingParagraph=Extension.create({name:'trailingParagraph',addProseMirrorPlugins(){return [trailingParagraphPlugin()];}});
 
-export const editorExtensions=[StarterKit.configure({trailingNode:false,link:{openOnClick:false,defaultProtocol:'https',shouldAutoLink:explicitWebAddress}}),TrailingParagraph,TextAlign.configure({types:['heading','paragraph']}),TableKit.configure({table:{resizable:true,renderWrapper:true,cellMinWidth:60}}),Superscript.extend({excludes:'subscript'}),Subscript.extend({excludes:'superscript'}),Highlight,FontSize,Note,WikiLink,StableBlocks,ParagraphFormat,ListStyle,SearchMarks];
+const ManuscriptSuperscript=Superscript.extend({
+  excludes:'subscript',
+  parseHTML(){return [{tag:'sup:not([data-note-id])'},{style:'vertical-align',getAttrs:value=>value==='super'?null:false}];},
+});
+
+export const editorExtensions=[StarterKit.configure({trailingNode:false,link:{openOnClick:false,defaultProtocol:'https',shouldAutoLink:explicitWebAddress}}),TrailingParagraph,TextAlign.configure({types:['heading','paragraph']}),TableKit.configure({table:{resizable:true,renderWrapper:true,cellMinWidth:60}}),ManuscriptSuperscript,Subscript.extend({excludes:'superscript'}),Highlight,FontSize,Note,WikiLink,StableBlocks,ParagraphFormat,ListStyle,SearchMarks];
 
 /** Personal notes add checklists and in-body images. Works keep the base set so their documents never hold these nodes. */
 export const noteExtensions=[TaskList,TaskItem.configure({nested:true})];

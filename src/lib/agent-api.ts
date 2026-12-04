@@ -177,11 +177,10 @@ return json({run:agentRunView(await readAgentRun(input.id))});}
         if(session.mode==='discuss')operations=[];
 
         if(operations.length)snapshot=(await readAgentRun(last!.id)).snapshot;
-        // A new user message steers the current session. Other sessions keep their own running job.
-        const stopped=await db.from('agent_runs').update({status:'cancelled',updated_at:new Date().toISOString()}).eq('session_id',session.id).eq('owner_id',auth.userId).in('status',['queued','running']);
+        // Validate pointed sources and check other sessions before steering the current run.
+        const active=await db.from('agent_runs').select('id').eq('owner_id',auth.userId).neq('session_id',session.id).in('status',['queued','running']).limit(1);
 
-        if(stopped.error)throw new Error('진행 중인 작업을 전환하지 못했습니다.');
-        const active=await db.from('agent_runs').select('id').eq('owner_id',auth.userId).in('status',['queued','running']).limit(1);
+        if(active.error)throw new Error('진행 중인 작업을 확인하지 못했습니다.');
 
         if(active.data?.length)return json({error:'다른 대화의 작업이 진행 중입니다. 완료하거나 중단한 뒤 보내세요.'},409);
         // The document open behind the dialog and the chosen thinking level are kept as the run's first work-log entries.
@@ -191,6 +190,10 @@ return json({run:agentRunView(await readAgentRun(input.id))});}
         const wanted=[...new Set(input.sourceIds||[])],known=wanted.length?[...agentDocuments(snapshot),...agentLibrary(payload,session.scope)]:[],pointed=wanted.map(id=>known.find(d=>d.id===id));
 
         if(pointed.some(d=>!d))return json({error:'가리킨 자료를 찾지 못했습니다. 휴지통에 있거나 지워진 문서일 수 있습니다.'},400);
+        // A new user message steers the current session. Other sessions keep their own running job.
+        const stopped=await db.from('agent_runs').update({status:'cancelled',updated_at:new Date().toISOString()}).eq('session_id',session.id).eq('owner_id',auth.userId).in('status',['queued','running']);
+
+        if(stopped.error)throw new Error('진행 중인 작업을 전환하지 못했습니다.');
         const events=[...focus?[{id:'focus',title:'열어 둔 문서',sources:[{id:focus.id,title:focus.title}]}]:[],...pointed.length?[{id:'pointed',title:'가리킨 자료',sources:pointed.map(d=>({id:d!.id,title:d!.title}))}]:[],...input.previous?.length?[{id:'previous',title:'이어 온 AI 대화',detail:input.previous.map(m=>`${m.role==='user'?'작가':'AI'}: ${m.text}`).join('\n\n').slice(-8000)}]:[],...level!=='auto'?[reasoningEvent(level)]:[]];
         const saved=await db.from('agent_runs').insert({id:input.id,session_id:session.id,owner_id:auth.userId,workspace_id:session.workspace_id,message:input.message,provider:config.provider,model:config.model,mode:session.mode,web:webAvailable(),snapshot,base_hash:hash,operations,...events.length&&{events}}).select('*').single();
 
@@ -220,7 +223,7 @@ return json({run:agentRunView(await readAgentRun(input.id))});}
       }
     }
 
-    if(path[0]==='changes'&&path[1]&&z.uuid().safeParse(path[1]).success&&method==='POST'){
+    if(path[0]==='changes'&&path.length===3&&path[1]&&z.uuid().safeParse(path[1]).success&&method==='POST'){
       const run=await readAgentRun(path[1]);
 
       if(run.owner_id!==auth.userId)return json({error:'작업을 찾지 못했습니다.'},404);
@@ -234,8 +237,12 @@ return json({run:agentRunView(await readAgentRun(input.id))});}
       }
 
       if(path[2]==='apply'||path[2]==='revert'){
+        if(run.status!=='completed')return json({error:'완료된 작업의 변경만 반영하거나 되돌릴 수 있습니다.'},409);
+
         if(path[2]==='apply'){
-          const later=await db.from('agent_runs').select('id').eq('session_id',run.session_id).gt('created_at',run.created_at).neq('operations','[]').eq('reverted',false).limit(1);
+          const later=await db.from('agent_runs').select('id').eq('session_id',run.session_id).eq('status','completed').gt('created_at',run.created_at).neq('operations','[]').eq('reverted',false).limit(1);
+
+          if(later.error)throw new Error('이어진 대화의 최신 변경을 확인하지 못했습니다.');
 
           if(later.data?.length)return json({error:'이어진 대화의 최신 변경을 확인하세요.'},409);
         }
@@ -334,10 +341,16 @@ return json({run:agentRunView(await readAgentRun(input.id))});}
       // Runs and memories join only conversations of this account, whether imported now or before.
       const sessionIds=[...new Set([...rows.runs,...rows.memories].map(row=>row.session_id))];
       const sessions=await insert('agent_sessions',rows.sessions);
-      const owned=sessionIds.length?await db.from('agent_sessions').select('id').eq('owner_id',auth.userId).in('id',sessionIds):{data:[],error:null};
+      const mine=new Set<string>();
 
-      if(owned.error)throw new Error('AI 자료를 가져오지 못했습니다.');
-      const mine=new Set(z.array(z.object({id:z.uuid()})).parse(owned.data).map(row=>row.id));
+      for(let i=0;i<sessionIds.length;i+=150){
+        const owned=await db.from('agent_sessions').select('id').eq('owner_id',auth.userId).in('id',sessionIds.slice(i,i+150));
+
+        if(owned.error)throw new Error('AI 자료를 가져오지 못했습니다.');
+
+        for(const row of z.array(z.object({id:z.uuid()})).parse(owned.data))mine.add(row.id);
+      }
+
       const runs=await insert('agent_runs',rows.runs.filter(row=>mine.has(row.session_id)));
       const memories=await insert('agent_memories',rows.memories.filter(row=>mine.has(row.session_id)));
       // Wiki pages and source roles belong to the account, not to one conversation.

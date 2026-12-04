@@ -18,7 +18,7 @@ export async function writeLocal(namespace:string,data:Workspace,baseVersion:num
   return db.transaction('rw',db.workspaces,async()=>{
     const old=await db.workspaces.get(namespace);
 
-    if((old?.localVersion||0)!==baseVersion)throw new LocalConflict(old!);
+    if(old&&old.localVersion!==baseVersion)throw new LocalConflict(old);
     const next:LocalRecord={namespace,data:structuredClone(data),localVersion:baseVersion+1,cloudVersion:old?.cloudVersion||0,dirty:true,lastExportAt:old?.lastExportAt||null,pendingRequest:old?.pendingRequest};
     await db.workspaces.put(next);
 

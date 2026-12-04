@@ -55,10 +55,21 @@ export async function indexMeaning(owner:string,workspace:string,docs:MeaningDoc
   }
 
   // Passages of documents that left the workspace are removed as soon as a search notices them.
-  const all=await db.from('agent_embeddings').select('document_id').eq('owner_id',owner).eq('chunk_index',0);
+  const allIds:string[]=[];
 
-  if(all.error)throw new Error('의미 검색 색인을 읽지 못했습니다.');
-  const gone=z.array(z.object({document_id:z.uuid()})).parse(all.data).map(row=>row.document_id).filter(id=>!live.has(id));
+  for(let from=0;;from+=1000){
+    const page=await db.from('agent_embeddings').select('document_id').eq('owner_id',owner).eq('chunk_index',0).order('document_id').range(from,from+999);
+
+    if(page.error)throw new Error('의미 검색 색인을 읽지 못했습니다.');
+    const rows=z.array(z.object({document_id:z.uuid()})).parse(page.data);
+
+    for(const row of rows)allIds.push(row.document_id);
+
+    if(rows.length<1000)break;
+  }
+
+  const emptied=docs.flatMap(doc=>known.has(doc.id)&&meaningPassages(doc.text).length===0?[doc.id]:[]);
+  const gone=[...new Set([...allIds.filter(id=>!live.has(id)),...emptied])];
 
   for(const ids of batches(gone,150)){const removed=await db.from('agent_embeddings').delete().eq('owner_id',owner).in('document_id',ids);
 
@@ -78,7 +89,10 @@ export async function indexMeaning(owner:string,workspace:string,docs:MeaningDoc
 
     if(cleared.error)throw new Error('의미 검색 색인을 저장하지 못했습니다.');
 
-    for(const chunk of batches(rows,100)){const saved=await db.from('agent_embeddings').insert(chunk);
+    // Write chunk_index 0 last so a mid-batch failure leaves the document stale and self-heals on the next search.
+    const ordered=rows.length>1?[...rows.slice(1),rows[0]]:rows;
+
+    for(const chunk of batches(ordered,100)){const saved=await db.from('agent_embeddings').insert(chunk);
 
       if(saved.error)throw new Error('의미 검색 색인을 저장하지 못했습니다.');}
 

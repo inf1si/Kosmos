@@ -41,14 +41,14 @@ return [{role:'user' as const,content:r.message},...answer?[{role:'assistant' as
   return {run:{provider:run.provider,model:run.model,mode:run.mode,web:run.web,meaning:meaningAvailable(),images:transcribeAvailable(),reasoning:eventReasoning(run.events)},messages,instructions,maxSteps:Number(process.env.AGENT_MAX_STEPS)||80,toolBudget:Number(process.env.AGENT_TOOL_RESULT_CHARACTERS)||80000};
 }
 
-async function completeAgentRun(id:string,workflow:string,answer:string,usage:{input:number;output:number}|null,error=''){
+async function completeAgentRun(id:string,workflow:string,answer:string,usage:{input:number;output:number}|null,error='',failed=false){
   'use step';
   const run=await readAgentRun(id,workflow);
   let issue=error;
 
-  if(!issue&&run.mode==='execute'&&run.operations.length){try{await commitAgentChanges(id,run.owner_id);}catch(e){issue=e instanceof Error?e.message:'변경을 적용하지 못했습니다.';}}
+  if(!issue&&!failed&&run.mode==='execute'&&run.operations.length){try{await commitAgentChanges(id,run.owner_id,false,workflow);}catch(e){issue=e instanceof Error?e.message:'변경을 적용하지 못했습니다.';}}
 
-  const result=await agentAdmin().from('agent_runs').update({status:error?'failed':'completed',answer,error:issue,usage,updated_at:new Date().toISOString()}).eq('id',id).eq('status','running').eq('workflow_id',workflow);
+  const result=await agentAdmin().from('agent_runs').update({status:failed?'failed':'completed',answer,error:issue,usage,updated_at:new Date().toISOString()}).eq('id',id).eq('status','running').eq('workflow_id',workflow);
 
   if(result.error)throw new Error('작업 결과를 보관하지 못했습니다.');
 }
@@ -59,14 +59,14 @@ export async function runWritingAgent(id:string){
 
   try{
     const {run,messages,instructions,maxSteps,toolBudget}=await prepareAgentRun(id,workflow);
-    const agent=new WorkflowAgent({model:agentLanguageModel(run.provider,run.model),toolCallConcurrency:1,stopWhen:isStepCount(maxSteps),maxRetries:0,...run.reasoning!=='auto'&&{reasoning:run.reasoning},instructions,tools:writingAgentTools(id,workflow,run.mode,run.web,run.meaning,run.images),prepareStep:({messages:prompt,stepNumber})=>agentStepSettings(prompt,stepNumber,maxSteps,toolBudget)});
+    const agent=new WorkflowAgent({model:agentLanguageModel(run.provider,run.model,id,workflow),toolCallConcurrency:1,stopWhen:isStepCount(maxSteps),maxRetries:0,...run.reasoning!=='auto'&&{reasoning:run.reasoning},instructions,tools:writingAgentTools(id,workflow,run.mode,run.web,run.meaning,run.images),prepareStep:({messages:prompt,stepNumber})=>agentStepSettings(prompt,stepNumber,maxSteps,toolBudget)});
     const result=await agent.generate({messages});
     // The last step has no tools, so reaching the step limit ends in an answer; automatic apply is still held back.
     const issue=result.finishReason==='tool-calls'||result.finishReason==='length'||result.steps.length>=maxSteps?'실행 단계 또는 모델 출력 한도에 도달했습니다. 준비한 변경을 확인하고 이어서 요청하세요.':'';
     // A provider that reports no token counts leaves the usage unknown instead of zero.
     const {inputTokens:input,outputTokens:output}=result.totalUsage;
-    await completeAgentRun(id,workflow,result.text,input===undefined&&output===undefined?null:{input:input||0,output:output||0},issue);
+    await completeAgentRun(id,workflow,result.text,input===undefined&&output===undefined?null:{input:input||0,output:output||0},issue,false);
   }catch{
-    try{await completeAgentRun(id,workflow,'',null,'작업을 완료하지 못했습니다. 연결, 모델 문맥, 작업 상태를 확인하세요.');}catch{/* Cancellation and revoked access retain the already saved state. */}
+    try{await completeAgentRun(id,workflow,'',null,'작업을 완료하지 못했습니다. 연결, 모델 문맥, 작업 상태를 확인하세요.',true);}catch{/* Cancellation and revoked access retain the already saved state. */}
   }
 }

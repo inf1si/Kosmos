@@ -1,5 +1,14 @@
 # 변경 기록
 
+## 2026-12-04 — 코드 리뷰 결함 수정 (에이전트 되돌리기·휴지통 SQL·동기화·편집기·백업)
+
+- **에이전트 병합 되돌리기 데이터 유실 수정**: 병합 적용(`agentMergeApply`) 뒤 바로 되돌릴 때 작업 시작 전 전체 스냅샷(`restoreAgentScope`)으로 덮어써 그사이 수정한 다른 문서·첨부 메타가 사라지던 문제를 고쳤다([`writing-agent.ts`](src/lib/writing-agent.ts), [`agent-server.ts`](src/lib/agent-server.ts)).
+- **에이전트 워크플로·API·의미 검색 보완**: 실행 단계·출력 한도 도달 시 `failed` 대신 `completed`로 저장해 준비된 변경 확인·적용·분기를 허용하고 자동 적용만 보류한다. 중단·권한 회수된 실행은 모델 단계 진입 시 `FatalError`로 즉시 종료하며, 실행 중 외부 `/apply` 요청과 검증 전 이전 실행 취소를 막았다. 웹 조사 출처 URL을 스키마로 걸러 세션 잠금을 방지하고 숫자 시작 공개 도메인(`3m.com` 등)을 허용하며 `searchHtml`을 LLM 도구 응답에서 제외했다. 속성 변경을 `[작업 기록]`에 포함하고, 의미 검색 색인의 페이지네이션·빈 문서 색인 정리·`chunk_index=0` 마지막 쓰기를 적용했다. [작업 대화](docs/writing-agent.md).
+- **휴지통·에이전트 보호 SQL 마이그레이션**: [`20261204120000_fix_trash_and_agent_guards.sql`](supabase/migrations/20261204120000_fix_trash_and_agent_guards.sql)에서 `guard_workspace_trash()`의 잔여 40메시지 AI 대화 상한을 제거하고, `agent_record_step()`이 이미 반영된 실행을 거절하며, `agent_commit_workspace()`가 `workspace_revisions`를 50건으로 정리하게 했다. [동기화](docs/synchronization.md).
+- **동기화·저장 큐 경합 수정**: `StudioProvider`의 `reconnect()`에 트랜잭션 재검증을 적용하고, `writeLocal()`의 `LocalConflict(undefined)` 및 큐 마비를 방지했다. 진행 중인 `syncNow()` promise를 공유해 `logout`/`publish`가 끝까지 기다리게 했고, 충돌 해결 시 `pendingRequest`를 비우며 클라우드 원고 선택 시 버린 기기 필드가 섞이지 않게 했다. [동기화](docs/synchronization.md).
+- **편집기 복사·붙여넣기 및 입력 안정화**: `Note`(`footnote`)와 `WikiLink`(`wikiLink`)에 `parseHTML`/`renderHTML`과 중복 각주 ID 재발급 플러그인을 더하고, `Superscript`가 `sup:not([data-note-id])`만 받게 해 복사·붙여넣기 시 각주 내용·설정 링크가 보존된다. `RichEditor`에서 지연된 로컬 prop이 타이핑·한글 IME를 덮어쓰지 않게 막고, 팝오버 선택·대상 검증과 이미지 위치 오류 처리를 보강했다. [편집 도구](docs/editor-tools.md).
+- **서버 스트리밍·파서·백업·날짜 시간대 보완**: 공개 책 다운로드가 `.asStream()`으로 스트리밍 응답하게 바꿨고, HWP 5.0 파서에 스트림 크기·스트리밍 압축 해제 상한·헤더/레코드 경계 검사를 추가했다. 공개 화면 날짜와 저작권 연도를 한국 시간(`Asia/Seoul`)으로 고정해 SSR/브라우저 Hydration 불일치를 없앴다([화면 언어](docs/language.md)). AI 모델 쿠키 검증에 300초 시계 오차를 허용하고, 잘못된 UTF-8을 `SyntaxError`(400)로 처리하며, 외부 백업의 4MiB 사전 차단·최신 이력 우선 100MiB 첨부 예산·Google Drive `modifiedTime desc` 정렬·DB 백업 `start` 감시 핑 비치명 처리를 적용했다([외부 백업](docs/offsite-backup.md)).
+
 ## 2026-12-01 — 집필실 가운뎃점 제거
 
 - 집필실, 노트, 설정, AI 대화, 가져오기와 내보내기, 휴지통, 백업 화면과 오류 문구에서 가운뎃점(·) 구분을 없앴다. 나열은 쉼표(**장편, 원고 3, 684자**), 이름과 값은 콜론(**요약: …**, **폴더: 작품, 문서 3개**), 덧붙임은 괄호(**글자 수 (공백 포함)**, **바탕 (기기 글꼴)**, **A5 (148 × 210mm)**), 두 이름은 "와/과"(**저장과 백업**, **메모와 리서치**, **줄과 문단 간격**, **찾기와 바꾸기**)로 쓴다. 기본 프리셋 이름도 **설정과 시간선 점검**, **SF 가정과 개연성**, **장면과 구조 구상**으로 바꿨다.
