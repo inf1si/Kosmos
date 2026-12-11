@@ -1,5 +1,7 @@
 # 구현 상태와 확인 범위
 
+2026-12-11 **처음 적용되는 테마를 카세트로**: 테마를 고른 적 없는 방문자는 카세트로 보고, 이미 고른 사람은 저장값을 그대로 쓴다. 고르기 목록 맨 앞과 설정의 **기본값으로**도 카세트. 로컬 dev 브라우저 검사만 했고 운영·Safari·CI는 미확인. [디자인 가이드](design-guide.md)·[설정](settings.md)·[검증](../VERIFICATION.md)
+
 2026-12-04 **코드 리뷰 결함 수정**: 에이전트 병합 적용 후 되돌리기 데이터 유실, 휴지통 40메시지 SQL 잔여 제한, `StudioProvider` 재접속·저장 큐·충돌 해결 경합, 에디터 각주·설정 링크 복사/붙여넣기 소실(위첨자 충돌 포함) 및 IME 덮어쓰기, 에이전트 단계 한도·실행 중 적용·취소 후 모델 호출·웹 출처 검증, 책 다운로드 스트리밍, HWP 파서 메모리·압축 상한, 공개 날짜 한국 시간(`Asia/Seoul`) 고정, 외부 백업 4MiB 사전 차단·과거 리비전 100MiB 첨부 예산·Drive 정렬, AI 쿠키 시계 오차와 DB 백업 시작 핑 비치명 처리를 고쳤다. 로컬 단위·PGlite SQL 377건, `oxlint`·`tsc`·모의 글꼴 프로덕션 빌드, 로컬 미리보기 Chrome 검증(편집기 복사/붙여넣기·`locale-switch`·`home-shelf`)을 통과했다. 운영 DB 마이그레이션(`20261204120000_fix_trash_and_agent_guards.sql`) 적용과 운영 Supabase·Vertex·Drive·R2·CI·Safari·실기기는 미확인이다. [작업 대화](writing-agent.md)·[동기화](synchronization.md)·[편집 도구](editor-tools.md)·[외부 백업](offsite-backup.md)·[화면 언어](language.md)·[검증](../VERIFICATION.md).
 
 2026-12-02 **DB 백업 감시 Down·Up 반복**: DB 백업은 매일 성공하지만 GitHub 예약 실행이 3~14시간 늦어 Healthchecks 12시간 grace를 넘긴 날 Down이 된다. DB 항목 grace를 24시간으로 늘리기로 했다(사용자 설정, 미확인). [재해 복구](disaster-recovery.md).

@@ -6,10 +6,10 @@ import { Popover } from './primitives';
 import { LOCALES, localeNames, type Locale } from '@/lib/i18n';
 import { paletteNamesEn } from '@/lib/i18n/messages';
 import { useLocaleChoice, useTranslator } from './locale-provider';
-import { PALETTE_KEY, THEME_KEY, preferredPalette, preferredTheme, type SitePalette, type SiteTheme } from '@/lib/theme';
+import { DEFAULT_PALETTE, PALETTE_KEY, THEME_KEY, preferredPalette, preferredTheme, type SitePalette, type SiteTheme } from '@/lib/theme';
 
 /** Names and buttons of the colour families, in picker order. */
-export const paletteOptions:{id:SitePalette;name:string}[]=[{id:'violet',name:'보라'},{id:'cassette',name:'카세트'},{id:'cyber',name:'사이버'},{id:'ink',name:'잉크'},{id:'columbia',name:'컬럼비아'},{id:'nasapunk',name:'나사펑크'},{id:'diesel',name:'디젤'},{id:'noir',name:'누아르'},{id:'forerunner',name:'선조 유적'},{id:'spartan',name:'117'},{id:'redbook',name:'붉은 책'},{id:'silmaril',name:'에아렌델'},{id:'babel',name:'바벨'},{id:'infinity',name:'무한'},{id:'hitchhiker',name:'히치하이커'},{id:'tron',name:'그리드'},{id:'matrix',name:'매트릭스'},{id:'protoss',name:'황금함대'},{id:'tatooine',name:'두 태양'},{id:'empire',name:'제국'},{id:'odyssey',name:'오디세이'},{id:'nostromo',name:'마더'},{id:'inquiry',name:'탐구'},{id:'singularity',name:'특이점'},{id:'essence',name:'정수'},{id:'relic',name:'고대 회로'},{id:'orbit',name:'궤도'}];
+export const paletteOptions:{id:SitePalette;name:string}[]=[{id:'cassette',name:'카세트'},{id:'violet',name:'보라'},{id:'cyber',name:'사이버'},{id:'ink',name:'잉크'},{id:'columbia',name:'컬럼비아'},{id:'nasapunk',name:'나사펑크'},{id:'diesel',name:'디젤'},{id:'noir',name:'누아르'},{id:'forerunner',name:'선조 유적'},{id:'spartan',name:'117'},{id:'redbook',name:'붉은 책'},{id:'silmaril',name:'에아렌델'},{id:'babel',name:'바벨'},{id:'infinity',name:'무한'},{id:'hitchhiker',name:'히치하이커'},{id:'tron',name:'그리드'},{id:'matrix',name:'매트릭스'},{id:'protoss',name:'황금함대'},{id:'tatooine',name:'두 태양'},{id:'empire',name:'제국'},{id:'odyssey',name:'오디세이'},{id:'nostromo',name:'마더'},{id:'inquiry',name:'탐구'},{id:'singularity',name:'특이점'},{id:'essence',name:'정수'},{id:'relic',name:'고대 회로'},{id:'orbit',name:'궤도'}];
 
 /** A colour family's name in the given language. */
 export function paletteName(id:SitePalette,locale:Locale){return locale==='en'?paletteNamesEn[id]:paletteOptions.find(p=>p.id===id)?.name??id;}
@@ -73,7 +73,7 @@ document.documentElement.setAttribute('data-theme',matchMedia('(prefers-color-sc
 
 /** The public site's colour family, kept on <html data-palette>. */
 export function useSitePalette():[SitePalette,(palette:SitePalette)=>void]{
-  const palette=useSyncExternalStore(subscribe,()=>preferredPalette(attribute('data-palette')),():SitePalette=>'violet');
+  const palette=useSyncExternalStore(subscribe,()=>preferredPalette(attribute('data-palette')),():SitePalette=>DEFAULT_PALETTE);
   useRestoredAttributes();
 
   return [palette,next=>{document.documentElement.setAttribute('data-palette',next);save(PALETTE_KEY,next);}];

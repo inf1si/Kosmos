@@ -1,5 +1,13 @@
 # 구현 검증
 
+## 2026-12-11 — 처음 적용되는 테마를 카세트로
+
+- 기준 main `872e4fb` (PR #156 병합 뒤). 사용자: "디폴트 테마를 이미 있는 카세트퓨처리즘 테마로 바꾸는거 어떻냐고"
+- 단위: [`tests/theme.test.ts`](tests/theme.test.ts)에서 저장값 없음·모르는 값·저장소 오류는 카세트, 저장한 `violet`은 보라로 남음을 머리 스크립트와 `preferredPalette` 양쪽에서 확인. `pnpm test` 377/377, `tsc --noEmit`, `oxlint .`(19개 규칙, 진단 0), `pnpm docs:check` 통과.
+- 로컬 dev 서버(Supabase 없는 기기 내 미리보기) Chromium 검사: 저장값 없음 → `data-palette=cassette`, 헤더 버튼 이름 **테마: 카세트**, 팝오버 첫 버튼 **카세트** 눌림. `orbis-palette=violet` → 보라 유지, `cassette` → 카세트, `orange` → 카세트. 집필실 설정에서 잉크로 바꿔 둔 뒤 **기본값으로** → `data-palette`와 저장값 모두 `cassette`, 카세트 카드 눌림. 홈 라이트 1280px, 다크 1280·360px, 라이트 360px 화면을 눈으로 보았다.
+- [`sidebar-resize.mjs`](tests/browser/sidebar-resize.mjs)의 보라 `--link` 고정값을 지금 계열의 토큰 값으로 바꿨다(실행은 하지 않음).
+- **미확인**: Vercel 미리보기와 운영, Safari, 실제 휴대폰, CI.
+
 ## 2026-12-04 — 코드 리뷰 결함 수정
 
 - 기준 main `c3c8ea3` (PR #155 병합 뒤).
