@@ -1,5 +1,11 @@
 # 변경 기록
 
+## 2026-12-11 — 처음 적용되는 테마를 카세트로
+
+- 테마를 고른 적 없는 방문자에게 보라 대신 카세트 퓨처리즘 계열이 처음 적용된다(`DEFAULT_PALETTE`, [`theme.ts`](src/lib/theme.ts)). 보라를 포함해 이미 고른 사람은 기기에 저장된 값을 그대로 쓴다.
+- 헤더 테마 팝오버와 설정 › 화면 › 색 계열 목록 맨 앞을 카세트로 옮겼고, 설정 화면 구역의 **기본값으로**도 카세트로 돌아간다.
+- 머리 스크립트는 저장소를 읽을 수 없을 때도 `data-palette`를 기본 계열로 단다(전에는 비워 두어 CSS `:root`의 보라가 보였다). [디자인 가이드](docs/design-guide.md) 4절·9절, [설정](docs/settings.md), [결정 D20](docs/decisions.md#d20-처음-적용되는-색-계열을-카세트로).
+
 ## 2026-12-04 — 코드 리뷰 결함 수정 (에이전트 되돌리기·휴지통 SQL·동기화·편집기·백업)
 
 - **에이전트 병합 되돌리기 데이터 유실 수정**: 병합 적용(`agentMergeApply`) 뒤 바로 되돌릴 때 작업 시작 전 전체 스냅샷(`restoreAgentScope`)으로 덮어써 그사이 수정한 다른 문서·첨부 메타가 사라지던 문제를 고쳤다([`writing-agent.ts`](src/lib/writing-agent.ts), [`agent-server.ts`](src/lib/agent-server.ts)).

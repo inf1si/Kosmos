@@ -77,7 +77,7 @@ try {
         const panel = await page.locator('.studio-panel').boundingBox();
         assert.equal(Math.round(panel.x), 8 + 364 + 8, 'panel keeps the 8px gap after the sidebar');
         await page.mouse.move(8 + 364 + 4, 400);
-        assert.equal(await page.locator('.sidebar-resizer').evaluate(el => getComputedStyle(el, '::after').backgroundColor), 'rgb(102, 103, 171)', 'hover shows the --link line');
+        assert.equal(await page.locator('.sidebar-resizer').evaluate(el => getComputedStyle(el, '::after').backgroundColor), await tokenColor(page, '--link'), 'hover shows the --link line');
         await page.screenshot({ path: `${output}/drag-violet-light-1280.png` });
 
         await page.reload({ waitUntil: 'domcontentloaded' });

@@ -10,7 +10,7 @@ import { useAIConnection } from './use-ai-connection';
 import { useAppPreferences, useStoredChoice } from './use-app-preferences';
 import { useEditorPreferences } from './use-editor-preferences';
 import { paletteIcons, paletteOptions, useSitePalette, useSiteTheme, useThemeMode, type ThemeMode } from './theme-toggle';
-import type { SitePalette } from '@/lib/theme';
+import { DEFAULT_PALETTE, type SitePalette } from '@/lib/theme';
 import { manuscriptFontVariables } from './manuscript-fonts';
 import { checkpointIntervals, lineHeights, manuscriptLayoutStyle, manuscriptWidths, NOTES_HOME_VIEW_KEY, NOTES_LIST_VIEW_KEY, notesHomeViews, notesListViews, paragraphGaps, paragraphIndents } from '@/lib/app-preferences';
 import { defaultEditorPreferences, fontSizes, manuscriptFonts } from '@/lib/editor-preferences';
@@ -63,7 +63,7 @@ const onOff=[[true,'켬'],[false,'끔']] as const;
 function DisplaySection(){
   const [palette,setPalette]=useSitePalette();const [mode,setMode]=useThemeMode();const [locale,setLocale]=useLocaleChoice();
 
-  return <><Head onReset={()=>{setPalette('violet');setMode('system');setLocale('ko');}}/>
+  return <><Head onReset={()=>{setPalette(DEFAULT_PALETTE);setMode('system');setLocale('ko');}}/>
     <Row label="색 계열" wide><PaletteChoice value={palette} onChange={setPalette}/></Row>
     <Row label="밝기"><Choice<ThemeMode> label="밝기" value={mode} options={[['system','기기 설정'],['light','라이트'],['dark','다크']]} onChange={setMode}/></Row>
     <Row label="언어"><Choice<Locale> label="언어" value={locale} options={LOCALES.map(id=>[id,localeNames[id]] as const)} onChange={setLocale}/></Row>

@@ -77,7 +77,7 @@
 
 ## 3. 색 토큰 (공개 페이지)
 
-공개 페이지의 색은 `src/app/globals.css`의 `--pub-*` 변수로만 쓴다. 컴포넌트나 CSS 모듈에 hex 값을 직접 쓰지 않는다. 아래 표는 기본 색 계열인 보라 값이다. 라이트 값은 `:root`, 다크 값은 `[data-theme=dark]`에 있다. 카세트 값은 [9절](#9-카세트-퓨처리즘-테마)에 있다.
+공개 페이지의 색은 `src/app/globals.css`의 `--pub-*` 변수로만 쓴다. 컴포넌트나 CSS 모듈에 hex 값을 직접 쓰지 않는다. 아래 표는 보라 값이다(CSS 바탕 값. 처음 적용되는 계열은 카세트다). 라이트 값은 `:root`, 다크 값은 `[data-theme=dark]`에 있다. 카세트 값은 [9절](#9-카세트-퓨처리즘-테마)에 있다.
 
 | 토큰 | 라이트 | 다크 | 용도 |
 |---|---|---|---|
@@ -118,10 +118,10 @@ Ultra Violet·Very Peri 원색은 어두운 바탕에서 대비가 2.4:1 수준�
 
 ## 4. 테마 (색 계열 × 밝기)
 
-- 테마는 `<html>`의 두 속성으로 정한다. 밝기 `data-theme="light|dark"`와 색 계열 `data-palette="violet|cassette|cyber|ink|columbia|nasapunk|diesel|noir|forerunner|spartan|redbook|silmaril|babel|infinity|hitchhiker|tron|matrix|protoss|tatooine|empire|odyssey|nostromo|inquiry|singularity|essence|relic|orbit"`이다. 둘은 따로 고르며 쉰네 조합이 모두 있다. 색 계열 목록은 `src/lib/theme.ts`의 `PALETTES`(이름은 `theme-toggle.tsx`의 `paletteOptions`) 하나에서 온다.
-- `src/lib/theme.ts`의 `themeScript`가 `<head>`에서 첫 그리기 전에 실행된다. 밝기는 저장된 선택(`localStorage`의 `orbis-theme`)이 있으면 그것을, 없으면 기기 설정을 쓴다. 색 계열은 저장된 선택(`orbis-palette`)이 `cassette`·`cyber`·`ink`·`columbia`·`nasapunk`·`diesel`·`noir`·`forerunner`·`spartan`·`redbook`·`silmaril`·`babel`·`infinity`·`hitchhiker`·`tron`·`matrix`·`protoss`·`tatooine`·`empire`·`odyssey`·`nostromo` 중 하나면 그것을, 나머지는 보라를 쓴다.
-- CSS는 `:root`(보라 라이트) → `[data-theme=dark]`(보라 다크) → `[data-palette=cassette]`(카세트 라이트) → `[data-palette=cassette][data-theme=dark]`(카세트 다크) 순서로 덮어쓴다. 마지막 블록은 선택자가 더 구체적이라 순서와 관계없이 이긴다.
-- 공개 페이지 헤더마다 `ThemeControls`를 둔다. 왼쪽은 지금 색 계열의 아이콘 버튼 하나(이름 "테마 · 보라")이고, 누르면 `Popover`(제목 **화면**, 260px, `.palette-popover`)가 열린다. 맨 위는 화면 언어 두 버튼(**한국어**·**English**, `.palette-picker.language-picker`, 같은 고르기 버튼 모양, 아래 `--pub-line` 한 줄로 구분, 2026-12-01)이고, 그 아래 스물일곱 색 계열이 두 줄 격자(`.palette-picker`, 아이콘 + 이름, `aria-pressed`)다. 언어 줄은 팝오버가 스크롤돼도 처음에 보이도록 위에 둔다. 오른쪽은 달/해 밝기 버튼이다. 색 계열이 여덟 개라 버튼을 헤더에 늘어놓으면 360px 독서 화면 헤더가 넘쳐 팝오버로 옮겼다(2026-10-15). 다른 조작에서 바꿀 때는 `useSiteTheme()`·`useSitePalette()`를 쓴다. 독서 화면의 "읽기 설정 › 배경"과 "읽기 설정 › 테마"도 같은 값을 바꾼다.
+- 테마는 `<html>`의 두 속성으로 정한다. 밝기 `data-theme="light|dark"`와 색 계열 `data-palette="violet|cassette|cyber|ink|columbia|nasapunk|diesel|noir|forerunner|spartan|redbook|silmaril|babel|infinity|hitchhiker|tron|matrix|protoss|tatooine|empire|odyssey|nostromo|inquiry|singularity|essence|relic|orbit"`이다. 둘은 따로 고르며 쉰네 조합이 모두 있다. 색 계열 목록은 `src/lib/theme.ts`의 `PALETTES`(이름은 `theme-toggle.tsx`의 `paletteOptions`) 하나에서 온다. 처음 적용되는 계열 `DEFAULT_PALETTE`(카세트)를 두 목록 맨 앞에 둔다.
+- `src/lib/theme.ts`의 `themeScript`가 `<head>`에서 첫 그리기 전에 실행된다. 밝기는 저장된 선택(`localStorage`의 `orbis-theme`)이 있으면 그것을, 없으면 기기 설정을 쓴다. 색 계열은 저장된 선택(`orbis-palette`)이 `PALETTES`에 있는 값이면 그것을, 저장값이 없거나 모르는 값이거나 저장소를 읽을 수 없으면 `DEFAULT_PALETTE`(카세트, 2026-12-11부터. 그 전은 보라)를 쓴다. 보라를 직접 고른 사람은 `violet`이 저장돼 있어 그대로 보라다.
+- CSS는 `:root`(보라 라이트) → `[data-theme=dark]`(보라 다크) → `[data-palette=cassette]`(카세트 라이트) → `[data-palette=cassette][data-theme=dark]`(카세트 다크) 순서로 덮어쓴다. 마지막 블록은 선택자가 더 구체적이라 순서와 관계없이 이긴다. 머리 스크립트가 `data-palette`를 늘 달기 때문에 `:root`의 보라는 스크립트가 돌지 않을 때만 보인다.
+- 공개 페이지 헤더마다 `ThemeControls`를 둔다. 왼쪽은 지금 색 계열의 아이콘 버튼 하나(이름 "테마: 카세트")이고, 누르면 `Popover`(제목 **화면**, 260px, `.palette-popover`)가 열린다. 맨 위는 화면 언어 두 버튼(**한국어**·**English**, `.palette-picker.language-picker`, 같은 고르기 버튼 모양, 아래 `--pub-line` 한 줄로 구분, 2026-12-01)이고, 그 아래 스물일곱 색 계열이 두 줄 격자(`.palette-picker`, 아이콘 + 이름, `aria-pressed`)다. 언어 줄은 팝오버가 스크롤돼도 처음에 보이도록 위에 둔다. 오른쪽은 달/해 밝기 버튼이다. 색 계열이 여덟 개라 버튼을 헤더에 늘어놓으면 360px 독서 화면 헤더가 넘쳐 팝오버로 옮겼다(2026-10-15). 다른 조작에서 바꿀 때는 `useSiteTheme()`·`useSitePalette()`를 쓴다. 독서 화면의 "읽기 설정 › 배경"과 "읽기 설정 › 테마"도 같은 값을 바꾼다.
 - **표시 이름.** 고르기 버튼과 화면 읽기 문구에 보이는 이름(`src/components/theme-toggle.tsx`의 `paletteOptions`)은 작품 제목·작품이 만든 고유 이름 대신, 아는 사람은 알아볼 일반 낱말로 짓는다(예: 타투인 → 두 태양, 트론 → 그리드). 이름을 바꿔도 `data-palette` 값은 그대로 둔다. 저장된 선택(`orbis-palette`, 읽기 설정)이 그 값을 쓴다. 절 본문에는 어디서 가져왔는지 원작 이름을 적어 둔다.
 - **고르기 버튼 모양.** 헤더 테마·밝기 버튼(`.theme-controls .theme-toggle`), 테마 팝오버 버튼(`.palette-picker button`), 집필실 `segmented`(설정 › 화면 › 색 계열 견본 카드 포함)는 계열마다 그 계열 주요 버튼 모양을 따르고, 선택된 버튼은 주요 버튼 색이다. 보라만 기본 둥근 상자(6px, 선택은 `--pub-tint`)다. 잉크부터 히치하이커까지는 처음에 이것이 빠져 모두 기본 상자였다(2026-10-21 고침). 새 계열을 더할 때 세 곳을 함께 정하고 [`palette-picker-shapes.mjs`](../tests/browser/palette-picker-shapes.mjs)의 목록에 넣는다. `clip-path`로 모양을 낸 계열은 `:focus-visible`에서 `clip-path:none`으로 초점 테두리를 살린다.
 
@@ -370,7 +370,7 @@ Ultra Violet·Very Peri 원색은 어두운 바탕에서 대비가 2.4:1 수준�
 
 ## 9. 카세트 퓨처리즘 테마
 
-1970–80년대 녹음기·컴퓨터 콘솔 느낌의 두 번째 색 계열이다. 독자가 공개 페이지 헤더나 읽기 설정에서 고르며, 보라와 마찬가지로 라이트·다크가 있다. 라이트는 베이지 종이(#F5F5DC)에 오렌지(#E5632D), 다크는 콘솔 검정에 밝힌 오렌지다. 캔버스의 Cassette 아트보드 네 개(집필실·독서 × 라이트·다크)가 시안이다.
+1970–80년대 녹음기·컴퓨터 콘솔 느낌의 색 계열이다. 2026-12-11부터 아무것도 고르지 않은 독자에게 처음 적용되는 계열이다. 독자가 공개 페이지 헤더나 읽기 설정에서 고르며, 보라와 마찬가지로 라이트·다크가 있다. 라이트는 베이지 종이(#F5F5DC)에 오렌지(#E5632D), 다크는 콘솔 검정에 밝힌 오렌지다. 캔버스의 Cassette 아트보드 네 개(집필실·독서 × 라이트·다크)가 시안이다.
 
 **주황은 면이 아니라 신호다.** 주황은 주요 버튼 하나, 줄무늬, 선택된 고르기 버튼, 분류 글자, 링크에만 쓴다. 본문·카드·패널 바탕을 주황으로 칠하지 않는다. 베이지 위 넓은 주황 면은 긴 글을 읽는 눈을 피로하게 하고, 주요 버튼과 줄무늬가 눈에 띄지 않게 만든다. 더 강조하고 싶으면 읽는 영역 밖(표지, 헤더 줄무늬, 선택 상태)에서 늘린다.
 
