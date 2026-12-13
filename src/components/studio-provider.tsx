@@ -10,17 +10,13 @@ import { previewPositions, previewPublicationPosition, previewPublications, reor
 import { createBackupArchive, readBackup } from '@/lib/backup';
 import { prepareImport, exportInterchange, type ImportBundle, type ImportChoice, type ExportFormat, type TransferDownload } from '@/lib/interchange';
 import type { Work } from '@/lib/model';
-import { applyNavigation, resolveNavigation } from '@/lib/document-navigation';
-import { preserveAIPreferences } from '@/lib/ai-prompt-presets';
-import { preserveNotes, preserveNoteDetails, prepareFolderWork, prepareNoteCopy, prepareNoteImport } from '@/lib/personal-notes';
-import { materializeNoteNavigation } from '@/lib/note-navigation';
-import { materializeTrash, preserveTrash, trashNote as moveNoteToTrash, trashDocument as moveDocumentToTrash, trashDocumentFolder as moveDocumentFolderToTrash, trashNoteFolder as moveNoteFolderToTrash, trashWork as moveWorkToTrash, restoreTrash as restoreTrashItem, purgeTrash as purgeTrashItems } from '@/lib/workspace-trash';
+import { prepareFolderWork, prepareNoteCopy, prepareNoteImport } from '@/lib/personal-notes';
+import { trashNote as moveNoteToTrash, trashDocument as moveDocumentToTrash, trashDocumentFolder as moveDocumentFolderToTrash, trashNoteFolder as moveNoteFolderToTrash, trashWork as moveWorkToTrash, restoreTrash as restoreTrashItem, purgeTrash as purgeTrashItems } from '@/lib/workspace-trash';
 import type { NovelDocument } from '@/lib/model';
 import { isRejectedLegacyTrashSave,isRejectedWorkspace,recoverLegacyTrash } from '@/lib/sync-recovery';
-import { prepareTemplate, prepareTemplateApplication, preserveTemplateData, removeTemplate, type TemplateSource, type TemplateTarget } from '@/lib/workspace-templates';
+import { prepareTemplate, prepareTemplateApplication, removeTemplate, type TemplateSource, type TemplateTarget } from '@/lib/workspace-templates';
 import { useAppPreferences } from './use-app-preferences';
-import { preserveWorkShelves } from '@/lib/work-shelves';
-import { preserveWorkFavorites } from '@/lib/work-favorites';
+import { applyWorkspaceEdit, prepareRestoredWorkspace } from '@/lib/workspace-merge';
 import { agentCommitJoiner } from '@/lib/writing-agent';
 
 type Conflict={local:Workspace;remote:Workspace;localVersion:number;cloudVersion:number;remoteCloudVersion?:number};
@@ -283,11 +279,7 @@ return;}
 
 return;}
 
-    // Materialize legacy folders before editing properties, so the first chapter edit does not rename them.
-    const base=materializeTrash(materializeNoteNavigation({...dataRef.current,works:dataRef.current.works.map(w=>w.navigation?w:applyNavigation(w,resolveNavigation(w)))}));
-    const withTemplates=preserveTemplateData(preserveTrash(preserveNoteDetails(preserveNotes(preserveAIPreferences(fn(structuredClone(base)),base),base),base),base),base);
-    const edited=preserveWorkFavorites(preserveWorkShelves(withTemplates,base),base);
-    const data={...edited,authorProfile:edited.authorProfile??base.authorProfile,works:edited.works.map(w=>applyNavigation(w,resolveNavigation(w))),updatedAt:new Date().toISOString()};setCurrent(data);setStatus('기기에 저장 중');pending.current++;
+    const data=applyWorkspaceEdit(dataRef.current,fn);setCurrent(data);setStatus('기기에 저장 중');pending.current++;
     const targetNamespace=namespaceRef.current;
 
     const step=saveQueue.current.then(async()=>{
@@ -531,7 +523,15 @@ if(subscription)void cloud().removeChannel(subscription);};
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[!!state,namespace,checkpointMinutes]);
 
-  async function restore(data:Workspace){await flush();await checkpoint(namespace,dataRef.current!,'복원 전 원고');update(()=>structuredClone(data));await flush();setEpoch(x=>x+1);}
+  async function restore(data:Workspace){
+    await flush();
+    const before=dataRef.current!,targetNamespace=namespaceRef.current;
+    const merged=prepareRestoredWorkspace(before,data);
+    await checkpoint(targetNamespace,before,'복원 전 원고');
+
+    if(conflictRef.current||namespaceRef.current!==targetNamespace||dataRef.current!==before)throw new Error('복원 준비 중 원고가 바뀌었습니다. 다시 시도하세요.');
+    update(()=>merged);await flush();setEpoch(x=>x+1);
+  }
 
   async function serverRevisions(){return cloudConfigured&&cloudId.current?cloudRevisions(cloudId.current):[];}
 
@@ -620,6 +620,8 @@ return exportInterchange(work,documentIds,current.assets,assets,format);
 
   async function importBackup(file:File){
     const parsed=await readBackup(file);await flush();
+    const before=dataRef.current!,targetNamespace=namespaceRef.current;
+    prepareRestoredWorkspace(before,parsed.data);
 
     for(const asset of parsed.assets){
       const old=await db.assets.get([namespace,asset.id]);
@@ -637,7 +639,11 @@ if(upload.error)throw new Error('백업 첨부의 클라우드 저장을 완료�
 if(remote.length!==backup.length||remote.some((v,i)=>v!==backup[i]))throw new Error('클라우드의 기존 첨부와 백업의 내용이 다릅니다. 현재 원고는 유지됩니다.');}}
     }
 
-    await checkpoint(namespace,dataRef.current!,'백업 복원 전 원고');
+    await flush();
+
+    if(conflictRef.current||namespaceRef.current!==targetNamespace||dataRef.current!==before)throw new Error('복원하는 동안 원고가 바뀌었습니다. 다시 시도하세요.');
+    const merged=prepareRestoredWorkspace(dataRef.current!,parsed.data);
+    await checkpoint(targetNamespace,before,'백업 복원 전 원고');
     await db.transaction('rw',db.assets,db.revisions,async()=>{
       for(const asset of parsed.assets)await db.assets.put({...asset,namespace});
 
@@ -646,7 +652,7 @@ if(remote.length!==backup.length||remote.some((v,i)=>v!==backup[i]))throw new Er
 
 if(all.length>50)await db.revisions.bulkDelete(all.slice(0,all.length-50).map(r=>r.id));
     });
-    update(()=>parsed.data);await flush();setEpoch(x=>x+1);
+    update(()=>merged);await flush();setEpoch(x=>x+1);
   }
 
   async function publish(reviewed:Work,sceneIds:string[]){

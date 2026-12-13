@@ -15,6 +15,8 @@ import { captureAgentScope, agentHash, agentMergeRevert, resolveAgentCommit, typ
 import { bodyMatchCount, firstBodyMatch, textRanges } from '../src/lib/workspace-search';
 import { editorExtensions, NoteImage } from '../src/lib/editor-extensions';
 import { pasteNoteImages, type NotePasteView } from '../src/lib/note-image-paste';
+import { createBackupArchive, readBackup } from '../src/lib/backup';
+import { applyWorkspaceEdit, prepareRestoredWorkspace } from '../src/lib/workspace-merge';
 import type { ChatMessage } from '../src/lib/ai-conversation';
 
 test('Note table cells and headers accept checklist and image blocks without admitting them in manuscripts',()=>{
@@ -186,5 +188,114 @@ test('pasteNoteImages falls back to ProseMirror selection when posAtDOM throws R
   const insertedIds:string[]=[];
   editorState.doc.descendants(node=>{if(node.type.name==='noteImage')insertedIds.push(String(node.attrs.assetId));});
   assert.deepEqual(insertedIds,[copiedId]);
+});
+
+function legacyRestoreFixture(candidateAssetCount:number){
+  const legacyImageId=uid(),source={...newNote(),title:'원본 노트',assetIds:[legacyImageId]},destination={...newNote(),title:'보존 노트'};
+  destination.content={type:'doc',content:[{type:'noteImage',attrs:{assetId:legacyImageId,alt:'kept.png'}}]};
+  const current=seedWorkspace();
+  current.assets.push({id:legacyImageId,noteId:source.id,name:'kept.png',type:'image/png',size:2});
+  const live=purgeTrash(trashNote(addNote(addNote(current,source),destination),source.id),[source.id]);
+
+  const candidate=seedWorkspace(),workId=candidate.works[0].id;
+  candidate.notes=undefined;candidate.noteNavigation=undefined;
+  candidate.assets=Array.from({length:candidateAssetCount},(_,index)=>({id:uid(),workId,name:`work-${index}.png`,type:'image/png' as const,size:2}));
+
+  return {live,candidate,legacyImageId};
+}
+
+test('Restoring a legacy ZIP with 1,999 assets plus 1 preserved note image passes and round-trips through ZIP backup',async()=>{
+  const {live,candidate,legacyImageId}=legacyRestoreFixture(1999);
+  const merged=prepareRestoredWorkspace(live,candidate);
+  assert.equal(merged.assets.length,2000);
+  assert(merged.assets.some(a=>a.id===legacyImageId));
+
+  // Applying the validated workspace through StudioProvider.update stays identical and schema-valid.
+  const stored=applyWorkspaceEdit(live,()=>merged);
+  assert.equal(stored.assets.length,2000);
+  const blobs=stored.assets.map(asset=>({id:asset.id,blob:new Blob([new Uint8Array([1,2])],{type:'image/png'})}));
+  const archive=await createBackupArchive(stored,[],blobs);
+  const reopened=await readBackup(archive.blob);
+  assert.equal(reopened.data.assets.length,2000);
+  assert(reopened.data.assets.some(a=>a.id===legacyImageId));
+});
+
+test('Restoring a legacy ZIP with 2,000 assets plus 1 preserved note image stops before saving',()=>{
+  const {live,candidate}=legacyRestoreFixture(2000);
+  assert.throws(
+    ()=>prepareRestoredWorkspace(live,candidate),
+    error=>error instanceof Error&&error.name==='Error'&&/2,001개/.test(error.message)&&/2,000개/.test(error.message),
+  );
+});
+
+test('Copying a note or folder to a work enforces 200-per-doc and 2,000-total limits with Korean errors',()=>{
+  function setup(ownedCount:number,extraWorkspaceAssets=0){
+    const legacyId=uid(),source={...newNote(),title:'원본',assetIds:[legacyId]};
+    const ownedIds=Array.from({length:ownedCount},()=>uid());
+    const target={...newNote(),title:'세계관 메모',assetIds:ownedIds,content:{type:'doc',content:[{type:'noteImage',attrs:{assetId:legacyId,alt:'legacy.png'}}]}};
+    const base=seedWorkspace(),workId=base.works[0].id;
+    base.assets.push(
+      {id:legacyId,noteId:source.id,name:'legacy.png',type:'image/png',size:2},
+      ...ownedIds.map((id,i)=>({id,noteId:target.id,name:`own-${i}.png`,type:'image/png' as const,size:2})),
+      ...Array.from({length:extraWorkspaceAssets},(_,i)=>({id:uid(),workId,name:`extra-${i}.png`,type:'image/png' as const,size:2})),
+    );
+    const withFolder=editNoteTree(addNote(base,source),w=>insertFolder(w,'메모 폴더',{parentId:null,sectionId:'notes'}),'default');
+    const folderId=withFolder.noteNavigation!.nodes.find(n=>n.type==='folder'&&n.title==='메모 폴더')!.id;
+    const state=purgeTrash(trashNote(addNote(withFolder,target,{spaceId:'default',parentId:folderId}),source.id),[source.id]);
+
+    return {state,target,folderId};
+  }
+
+  const atLimit=setup(199);
+  const singleOk=prepareNoteCopy(atLimit.state,atLimit.target.id,atLimit.state.works[0].id,'memo');
+  assert.equal(singleOk.copies.length,200);
+  workspaceSchema.parse(singleOk.state);
+  const folderOk=prepareFolderWork(atLimit.state,atLimit.folderId,{title:'한도 통과 작품',form:'단편'});
+  assert.equal(folderOk.copies.length,200);
+  workspaceSchema.parse(folderOk.state);
+
+  const overDoc=setup(200);
+  assert.throws(
+    ()=>prepareNoteCopy(overDoc.state,overDoc.target.id,overDoc.state.works[0].id,'memo'),
+    error=>error instanceof Error&&error.name==='Error'&&error.message.includes('세계관 메모')&&error.message.includes('201개')&&error.message.includes('200개'),
+  );
+  assert.throws(
+    ()=>prepareFolderWork(overDoc.state,overDoc.folderId,{title:'한도 초과 작품',form:'단편'}),
+    error=>error instanceof Error&&error.name==='Error'&&error.message.includes('세계관 메모')&&error.message.includes('201개')&&error.message.includes('200개'),
+  );
+
+  const overTotal=setup(1,1997);
+  assert.equal(overTotal.state.assets.length,1999);
+  assert.throws(
+    ()=>prepareNoteCopy(overTotal.state,overTotal.target.id,overTotal.state.works[0].id,'memo'),
+    error=>error instanceof Error&&error.name==='Error'&&error.message.includes('2,001개')&&error.message.includes('2,000개'),
+  );
+  assert.throws(
+    ()=>prepareFolderWork(overTotal.state,overTotal.folderId,{title:'전체 한도 초과',form:'단편'}),
+    error=>error instanceof Error&&error.name==='Error'&&error.message.includes('2,001개')&&error.message.includes('2,000개'),
+  );
+});
+
+test('Repeated occurrences of the same image in a note body are counted and copied once',()=>{
+  const legacyId=uid(),source={...newNote(),title:'원본',assetIds:[legacyId]};
+
+  const destination={...newNote(),title:'중복 이미지 메모',content:{type:'doc',content:[
+    {type:'noteImage',attrs:{assetId:legacyId,alt:'dup.png'}},
+    {type:'noteImage',attrs:{assetId:legacyId,alt:'dup.png'}},
+    {type:'noteImage',attrs:{assetId:legacyId,alt:'dup.png'}},
+  ]}};
+
+  const base=seedWorkspace();
+  base.assets.push({id:legacyId,noteId:source.id,name:'dup.png',type:'image/png',size:2});
+  const withFolder=editNoteTree(addNote(base,source),w=>insertFolder(w,'중복 폴더',{parentId:null,sectionId:'notes'}),'default');
+  const folderId=withFolder.noteNavigation!.nodes.find(n=>n.type==='folder'&&n.title==='중복 폴더')!.id;
+  const state=purgeTrash(trashNote(addNote(withFolder,destination,{spaceId:'default',parentId:folderId}),source.id),[source.id]);
+
+  const copied=prepareNoteCopy(state,destination.id,state.works[0].id,'memo');
+  assert.equal(copied.copies.length,1);
+  assert.equal(copied.copies[0].sourceId,legacyId);
+  const folderWork=prepareFolderWork(state,folderId,{title:'중복 방지 작품',form:'단편'});
+  assert.equal(folderWork.copies.length,1);
+  assert.equal(folderWork.copies[0].sourceId,legacyId);
 });
 

@@ -203,7 +203,12 @@ export function prepareNoteCopy(state:Workspace,noteId:string,workId:string,kind
   doc.content=noteContentForWork(note.content,new Set(work.documents.filter(d=>d.kind==='wiki').map(d=>d.id)),state.assets);
 
   if(kind==='scene')doc.chapter=work.documents.findLast(d=>d.kind==='scene')?.chapter||'제1부';
-  const ownIds=new Set(note.assetIds),copies=noteAttachmentIds(note,state.assets).map(sourceId=>({sourceId,id:uid()}));doc.assetIds=copies.map(copy=>copy.id);
+  const ownIds=new Set(note.assetIds),sourceIds=noteAttachmentIds(note,state.assets);
+
+  if(sourceIds.length>200)throw new Error(`‘${noteTitle(note)}’에 첨부가 ${sourceIds.length.toLocaleString('ko-KR')}개 있습니다. 문서당 최대 200개까지 복사할 수 있습니다.`);
+
+  if(state.assets.length+sourceIds.length>2000)throw new Error(`복사하면 첨부가 ${(state.assets.length+sourceIds.length).toLocaleString('ko-KR')}개가 됩니다. 작업 공간 첨부는 최대 2,000개입니다.`);
+  const copies=sourceIds.map(sourceId=>({sourceId,id:uid()}));doc.assetIds=copies.map(copy=>copy.id);
 
   const assets=copies.map(copy=>{const meta=state.assets.find(a=>a.id===copy.sourceId&&(ownIds.has(copy.sourceId)?a.noteId===note.id:!!a.noteId));
 
@@ -310,9 +315,15 @@ if(!title)throw new Error('작품 제목을 입력하세요.');
 
 if(!note)continue;const doc=newDocument('memo',noteTitle(note));doc.customProperties=structuredClone(note.customProperties);doc.id=id;doc.content=noteContentForWork(note.content,new Set(),state.assets);
 
-      for(const sourceId of noteAttachmentIds(note,state.assets)){const meta=state.assets.find(a=>a.id===sourceId);
+      const noteAssets=noteAttachmentIds(note,state.assets).flatMap(sourceId=>{const meta=state.assets.find(a=>a.id===sourceId);
 
-if(!meta)continue;const copy={sourceId,id:uid()};copies.push(copy);doc.assetIds.push(copy.id);assets.push({id:copy.id,workId,name:meta.name,type:meta.type,size:meta.size});}
+return meta?[{sourceId,meta}]:[];});
+
+      if(noteAssets.length>200)throw new Error(`‘${noteTitle(note)}’에 첨부가 ${noteAssets.length.toLocaleString('ko-KR')}개 있습니다. 문서당 최대 200개까지 복사할 수 있습니다.`);
+
+      for(const {sourceId,meta} of noteAssets){
+        const copy={sourceId,id:uid()};copies.push(copy);doc.assetIds.push(copy.id);assets.push({id:copy.id,workId,name:meta.name,type:meta.type,size:meta.size});
+      }
 
       documents.push(doc);workNav.nodes.push({id,type:'document',sectionId:'memo',parentId:parent});}
 
@@ -322,6 +333,8 @@ if(!meta)continue;const copy={sourceId,id:uid()};copies.push(copy);doc.assetIds.
   visit(folderId,null);
 
   if(!documents.length)throw new Error('폴더에 노트가 없습니다.');
+
+  if(state.assets.length+assets.length>2000)throw new Error(`새 작품을 만들면 첨부가 ${(state.assets.length+assets.length).toLocaleString('ko-KR')}개가 됩니다. 작업 공간 첨부는 최대 2,000개입니다.`);
   const work=applyNavigation({id:workId,title:title.slice(0,300),form:target.form,subtitle:'',description:'',documents,publications:[],activePublicationId:null},workNav);
   const noteIds=new Set([...ids.keys()].filter(id=>byId.has(id)));
   const result={...state,works:[...state.works,work],assets:[...state.assets,...assets],notes:(state.notes||[]).map(n=>noteIds.has(n.id)?{...n,linkedWorkIds:[...new Set([...n.linkedWorkIds,workId])]}:n)};

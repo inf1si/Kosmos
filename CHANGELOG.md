@@ -1,5 +1,10 @@
 # 변경 기록
 
+## 2026-12-13 — 복원 전 병합 한도 검증 및 노트 복사 첨부 한도 안내
+
+- **복원 전 병합 스키마 검증**: [`workspace-merge.ts`](src/lib/workspace-merge.ts)로 작업 공간 보존 병합(`applyWorkspaceEdit`)과 복원 사전 검증(`prepareRestoredWorkspace`)을 분리해 [`studio-provider.tsx`](src/components/studio-provider.tsx)의 ZIP 백업 복원(`importBackup`)·로컬/서버 이력 복원(`restore`)이 첨부 업로드와 기기 저장 전에 최종 병합 결과(첨부 2,000개 한도 포함)를 검증하게 했다. 한도를 넘으면 현재 원고와 첨부를 유지한 채 복원을 중단한다. [백업과 복구](docs/backup-restore.md).
+- **노트 복사·폴더→작품 첨부 한도 한국어 안내**: [`personal-notes.ts`](src/lib/personal-notes.ts)의 `prepareNoteCopy`와 `prepareFolderWork`가 문서당 200개·작업 공간 전체 2,000개 첨부 한도를 사전 검사해 원시 `ZodError` 대신 노트 제목과 첨부 개수를 포함한 한국어 안내를 표시한다. [개인 노트](docs/personal-notes.md).
+
 ## 2026-12-13 — AI 되돌리기 대화·아이스박스 보호 및 과거 노트 이미지 복사 보완
 
 - **AI 생성 문서·노트 되돌리기 보호 보완**: [`writing-agent.ts`](src/lib/writing-agent.ts)가 스냅샷으로 지워지기 전 원본 `Workspace`에서 새 노트의 AI 대화(`aiMessages`)·아이스박스(`box`) 이동과 새 작품 문서의 AI 대화(`aiConversations`)를 검사해 되돌리기 시 유실이나 스키마 오류가 나지 않게 막았다. 빈 `aiConversations` 껍데기만 있는 문서는 되돌리기 시 정리한다. [작업 대화](docs/writing-agent.md).

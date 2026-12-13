@@ -1,5 +1,16 @@
 # 구현 검증
 
+## 2026-12-13 — 복원 전 병합 한도 검증 및 노트 복사 첨부 한도 안내
+
+- 기준 main `139c85d` (PR #159 병합 뒤).
+- **신규 회귀 테스트 ([`tests/studio-integrity.test.ts`](tests/studio-integrity.test.ts)) 4건**:
+  - 구형 ZIP 첨부 1,999개 + 보존할 과거 노트 이미지 1개 → `prepareRestoredWorkspace` 및 `applyWorkspaceEdit` 2,000개 통과, `createBackupArchive`·`readBackup` 왕복 및 이미지 보존 확인.
+  - 구형 ZIP 첨부 2,000개 + 보존할 과거 노트 이미지 1개 → `prepareRestoredWorkspace`가 저장 전에 한국어 오류(`2,001개`/`2,000개`)로 복원 중단 확인.
+  - 직접 첨부 199개/200개 + 과거 노트 이미지 1개(및 전체 2,000개 한도 초과) → 200개까지 `prepareNoteCopy`·`prepareFolderWork` 통과, 201개·2,001개에서 수정 전 `ZodError` 노출(Red) → 수정 후 노트 제목과 개수를 담은 한국어 오류 반환(Green) 확인.
+  - 본문에 동일 이미지 ID가 3번 등장해도 `prepareNoteCopy`·`prepareFolderWork`가 한 번만 계산·복사함 확인.
+- **전체 정적·단위·빌드 검사**: `pnpm test` 391/391 통과, `pnpm lint` (345개 파일·19개 규칙, 경고 0·오류 0), `pnpm typecheck` 통과, Google Fonts 모의 응답 프로덕션 빌드(`pnpm build`) 통과.
+- **미확인**: 운영 Supabase·Vercel 환경, 실제 브라우저의 전체 복원·이력 복원 화면, GitHub Actions CI.
+
 ## 2026-12-13 — AI 되돌리기 대화·아이스박스 보호 및 과거 노트 이미지 복사 보완
 
 - 기준 main `bb06c2a` (PR #158 병합 뒤).
