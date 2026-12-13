@@ -525,11 +525,11 @@ if(subscription)void cloud().removeChannel(subscription);};
 
   async function restore(data:Workspace){
     await flush();
-    const before=dataRef.current!,targetNamespace=namespaceRef.current;
+    const before=dataRef.current!,beforeVersion=recordRef.current?.localVersion,targetNamespace=namespaceRef.current;
     const merged=prepareRestoredWorkspace(before,data);
     await checkpoint(targetNamespace,before,'복원 전 원고');
 
-    if(conflictRef.current||namespaceRef.current!==targetNamespace||dataRef.current!==before)throw new Error('복원 준비 중 원고가 바뀌었습니다. 다시 시도하세요.');
+    if(conflictRef.current||namespaceRef.current!==targetNamespace||dataRef.current!==before||recordRef.current?.localVersion!==beforeVersion)throw new Error('복원 준비 중 원고가 바뀌었습니다. 다시 시도하세요.');
     update(()=>merged);await flush();setEpoch(x=>x+1);
   }
 
@@ -620,7 +620,7 @@ return exportInterchange(work,documentIds,current.assets,assets,format);
 
   async function importBackup(file:File){
     const parsed=await readBackup(file);await flush();
-    const before=dataRef.current!,targetNamespace=namespaceRef.current;
+    const before=dataRef.current!,beforeVersion=recordRef.current?.localVersion,targetNamespace=namespaceRef.current;
     prepareRestoredWorkspace(before,parsed.data);
 
     for(const asset of parsed.assets){
@@ -641,18 +641,34 @@ if(remote.length!==backup.length||remote.some((v,i)=>v!==backup[i]))throw new Er
 
     await flush();
 
-    if(conflictRef.current||namespaceRef.current!==targetNamespace||dataRef.current!==before)throw new Error('복원하는 동안 원고가 바뀌었습니다. 다시 시도하세요.');
-    const merged=prepareRestoredWorkspace(dataRef.current!,parsed.data);
+    if(conflictRef.current||namespaceRef.current!==targetNamespace||dataRef.current!==before||recordRef.current?.localVersion!==beforeVersion)throw new Error('복원하는 동안 원고가 바뀌었습니다. 다시 시도하세요.');
+    const merged=prepareRestoredWorkspace(before,parsed.data);
     await checkpoint(targetNamespace,before,'백업 복원 전 원고');
-    await db.transaction('rw',db.assets,db.revisions,async()=>{
-      for(const asset of parsed.assets)await db.assets.put({...asset,namespace});
 
-      for(const revision of parsed.revisions)await db.revisions.put({...revision,id:uid(),namespace,label:`가져온 이력: ${revision.label}`});
-      const all=await db.revisions.where('namespace').equals(namespace).sortBy('createdAt');
+    const written=await db.transaction('rw',db.workspaces,db.assets,db.revisions,async()=>{
+      const latest=await db.workspaces.get(targetNamespace);
 
-if(all.length>50)await db.revisions.bulkDelete(all.slice(0,all.length-50).map(r=>r.id));
+      if(!latest||latest.localVersion!==beforeVersion||conflictRef.current||namespaceRef.current!==targetNamespace||dataRef.current!==before||recordRef.current?.localVersion!==beforeVersion){
+        throw new Error('복원하는 동안 원고가 바뀌었습니다. 다시 시도하세요.');
+      }
+
+      for(const asset of parsed.assets)await db.assets.put({...asset,namespace:targetNamespace});
+
+      for(const revision of parsed.revisions)await db.revisions.put({...revision,id:uid(),namespace:targetNamespace,label:`가져온 이력: ${revision.label}`});
+      const all=await db.revisions.where('namespace').equals(targetNamespace).sortBy('createdAt');
+
+      if(all.length>50)await db.revisions.bulkDelete(all.slice(0,all.length-50).map(r=>r.id));
+      const next:LocalRecord={...latest,data:structuredClone(merged),localVersion:latest.localVersion+1,dirty:true};
+      await db.workspaces.put(next);
+
+      return next;
     });
-    update(()=>merged);await flush();setEpoch(x=>x+1);
+
+    if(namespaceRef.current!==targetNamespace)return;
+    recordRef.current=written;setCurrent(written.data);setEpoch(x=>x+1);
+    channelRef.current?.postMessage({version:written.localVersion});
+    setStatus(cloudConfigured?'이 기기에 저장됨, 전송 대기':'이 기기에 저장됨');
+    scheduleSync();
   }
 
   async function publish(reviewed:Work,sceneIds:string[]){

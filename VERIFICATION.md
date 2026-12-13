@@ -1,5 +1,14 @@
 # 구현 검증
 
+## 2026-12-13 — 백업 복원 중 다른 탭 편집 보호
+
+- 기준 main `6d340ea` (PR #160 병합 뒤).
+- **합성 Supabase Chromium 브라우저 회귀 검사 ([`tests/browser/studio-integrity.mjs`](tests/browser/studio-integrity.mjs)) 11/11 통과** (`Google Chrome`, 합성 `NEXT_PUBLIC_SUPABASE_URL` 빌드, 로컬 서버 포트 3223):
+  - 신규 `backup-tab-race`: ① A 탭의 구형 ZIP 백업 복원 첨부 확인 중 B 탭에서 새 노트를 작성·저장하면 A 탭이 복원을 중단하고 B 탭 노트를 보존함, ② 복구 지점(`백업 복원 전 원고`) 생성 직후(PR #160의 누락 구간) `workspaces` 버전이 증가해도 `importBackup` 단일 원자적 트랜잭션(`workspaces`·`assets`·`revisions`)이 중단·롤백해 새 노트를 보존함, ③ 이어서 복원을 다시 실행하면 구형 백업 원고와 두 새 노트가 모두 보존된 채 클라우드 동기화까지 완료됨, 페이지 오류 0건 확인.
+  - 기존 10개 시나리오(`table`, `tabs`, `resolve`, `retry`, `fetch`, `cached`, `backup`, `publish`, `publish-refresh`, `image`) 모두 통과.
+- **정적·단위·빌드 검사**: `pnpm test` 391/391 통과, `pnpm lint` (345개 파일·19개 규칙, 경고 0·오류 0), `pnpm typecheck` 통과, Google Fonts 모의 응답 프로덕션 빌드(`pnpm build`) 통과.
+- **미확인**: 운영 Supabase·Vercel 환경, 실제 계정 두 탭 수동 조작, GitHub Actions CI.
+
 ## 2026-12-13 — 복원 전 병합 한도 검증 및 노트 복사 첨부 한도 안내
 
 - 기준 main `139c85d` (PR #159 병합 뒤).

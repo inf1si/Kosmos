@@ -1,5 +1,9 @@
 # 변경 기록
 
+## 2026-12-13 — 백업 복원 중 다른 탭 편집 보호
+
+- **복원 중 동시 탭 변경 유실 수정**: [`studio-provider.tsx`](src/components/studio-provider.tsx)의 `importBackup`이 복구 지점·첨부·이력 저장 트랜잭션(`db.workspaces` 포함) 안에서 `localVersion`을 재확인해 변경 시 롤백하고, `update(() => merged)` 직전에도 `dataRef`·`localVersion`을 동기적으로 다시 검사해 복원 도중 다른 탭이 저장한 노트·원고가 덮어써지지 않게 막았다(`restore`에도 `localVersion` 확인 추가). [백업과 복구](docs/backup-restore.md).
+
 ## 2026-12-13 — 복원 전 병합 한도 검증 및 노트 복사 첨부 한도 안내
 
 - **복원 전 병합 스키마 검증**: [`workspace-merge.ts`](src/lib/workspace-merge.ts)로 작업 공간 보존 병합(`applyWorkspaceEdit`)과 복원 사전 검증(`prepareRestoredWorkspace`)을 분리해 [`studio-provider.tsx`](src/components/studio-provider.tsx)의 ZIP 백업 복원(`importBackup`)·로컬/서버 이력 복원(`restore`)이 첨부 업로드와 기기 저장 전에 최종 병합 결과(첨부 2,000개 한도 포함)를 검증하게 했다. 한도를 넘으면 현재 원고와 첨부를 유지한 채 복원을 중단한다. [백업과 복구](docs/backup-restore.md).
