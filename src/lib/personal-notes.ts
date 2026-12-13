@@ -156,8 +156,8 @@ export function preserveNotes(candidate:Workspace,previous:Workspace):Workspace 
   if(candidate.notes!==undefined||previous.notes===undefined)return candidate;
   const works=new Set(candidate.works.map(work=>work.id));
   const notes=structuredClone(previous.notes).map(note=>({...note,linkedWorkIds:note.linkedWorkIds.filter(id=>works.has(id))}));
-  const noteIds=new Set(notes.map(note=>note.id));
-  const assets=previous.assets.filter(asset=>asset.noteId&&noteIds.has(asset.noteId));
+  const noteIds=new Set(notes.map(note=>note.id)),held=new Set(notes.flatMap(note=>noteAttachmentIds(note,previous.assets)));
+  const assets=previous.assets.filter(asset=>asset.noteId&&(noteIds.has(asset.noteId)||held.has(asset.id)));
 
   return {...candidate,notes,noteNavigation:previous.noteNavigation,assets:[...candidate.assets.filter(asset=>!assets.some(old=>old.id===asset.id)),...structuredClone(assets)]};
 }
@@ -203,9 +203,9 @@ export function prepareNoteCopy(state:Workspace,noteId:string,workId:string,kind
   doc.content=noteContentForWork(note.content,new Set(work.documents.filter(d=>d.kind==='wiki').map(d=>d.id)),state.assets);
 
   if(kind==='scene')doc.chapter=work.documents.findLast(d=>d.kind==='scene')?.chapter||'제1부';
-  const copies=note.assetIds.map(sourceId=>({sourceId,id:uid()}));doc.assetIds=copies.map(copy=>copy.id);
+  const ownIds=new Set(note.assetIds),copies=noteAttachmentIds(note,state.assets).map(sourceId=>({sourceId,id:uid()}));doc.assetIds=copies.map(copy=>copy.id);
 
-  const assets=copies.map(copy=>{const meta=state.assets.find(a=>a.id===copy.sourceId&&a.noteId===note.id);
+  const assets=copies.map(copy=>{const meta=state.assets.find(a=>a.id===copy.sourceId&&(ownIds.has(copy.sourceId)?a.noteId===note.id:!!a.noteId));
 
 if(!meta)throw new Error('노트 첨부를 찾지 못했습니다.');
 
@@ -310,7 +310,7 @@ if(!title)throw new Error('작품 제목을 입력하세요.');
 
 if(!note)continue;const doc=newDocument('memo',noteTitle(note));doc.customProperties=structuredClone(note.customProperties);doc.id=id;doc.content=noteContentForWork(note.content,new Set(),state.assets);
 
-      for(const sourceId of note.assetIds){const meta=state.assets.find(a=>a.id===sourceId);
+      for(const sourceId of noteAttachmentIds(note,state.assets)){const meta=state.assets.find(a=>a.id===sourceId);
 
 if(!meta)continue;const copy={sourceId,id:uid()};copies.push(copy);doc.assetIds.push(copy.id);assets.push({id:copy.id,workId,name:meta.name,type:meta.type,size:meta.size});}
 
