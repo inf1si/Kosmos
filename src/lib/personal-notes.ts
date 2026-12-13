@@ -10,6 +10,25 @@ export { noteTitle, noteDocument } from './note-navigation';
 import { applyNavigation, defaultSections, insertDocument, type DocumentNavigation } from './document-navigation';
 import type { ImportBundle } from './interchange';
 
+/** Older cross-note pastes stored the source image ID in the body alone. */
+export function noteAttachmentIds(note:PersonalNote,assets:AssetMeta[]){
+  const ids=new Set(note.assetIds);
+
+  function visit(node:RichNode){
+    if(node.type==='noteImage'){
+      const id=String(node.attrs?.assetId);
+
+      if(!ids.has(id)&&assets.some(asset=>asset.id===id&&asset.noteId))ids.add(id);
+    }
+
+    node.content?.forEach(visit);
+  }
+
+  visit(note.content);
+
+  return [...ids];
+}
+
 export function newNote():PersonalNote {
   const now=new Date().toISOString();
 

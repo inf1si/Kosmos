@@ -1,6 +1,7 @@
 import { documentTitle, uid, workspaceSchema, workspaceTemplateSchema, type AssetMeta, type NovelDocument, type PersonalNote, type RichNode, type Workspace, type WorkspaceTemplate } from './model';
 import { applyNavigation, descendantsOf, navigationOrder, resolveNavigation, type DocumentDestination, type DocumentNavigation } from './document-navigation';
 import { applyNoteNavigation, noteTitle, noteTreeWork, noteDestination, resolveNoteNavigation, type NoteDestination } from './note-navigation';
+import { noteAttachmentIds } from './personal-notes';
 import { asNoteNavigation } from './note-navigation-schema';
 import { internalReferenceSchema,internalReferenceType } from './internal-reference-node';
 
@@ -69,21 +70,24 @@ return copy;
 }
 
 function cloneItems<T extends NovelDocument|PersonalNote>(items:T[],nav:DocumentNavigation,assets:AssetMeta[],owner:(item:T)=>Pick<AssetMeta,'workId'|'noteId'|'templateId'>){
-  const ids=new Map(nav.nodes.map(n=>[n.id,uid()])),assetIds=new Map<string,string>(),metadata:AssetMeta[]=[],copies:Copies=[];
-
-  for(const item of items)for(const sourceId of item.assetIds){
-    if(assetIds.has(sourceId))continue;
-    const original=assets.find(a=>a.id===sourceId);
-
-    if(!original)throw new Error('템플릿 첨부를 찾지 못했습니다.');
-    const id=uid();assetIds.set(sourceId,id);copies.push({sourceId,id});
-    metadata.push({id,...owner({...item,id:ids.get(item.id)!}),name:original.name,type:original.type,size:original.size});
-  }
-
+  const ids=new Map(nav.nodes.map(n=>[n.id,uid()])),workAssets=new Map<string,string>(),metadata:AssetMeta[]=[],copies:Copies=[];
   const now=new Date().toISOString();
 
   const documents=items.map(item=>{
-    const copy={...structuredClone(item),id:ids.get(item.id)!,content:copyContent(item.content,ids,assetIds,owner(item)),assetIds:item.assetIds.map(id=>assetIds.get(id)!),updatedAt:now};
+    // A file may be shared by work documents, but every note has its own attachment owner.
+    const assetIds='tags' in item?new Map<string,string>():workAssets;
+    const sourceIds='tags' in item?noteAttachmentIds(item,assets):item.assetIds;
+
+    for(const sourceId of sourceIds){
+      if(assetIds.has(sourceId))continue;
+      const original=assets.find(a=>a.id===sourceId);
+
+      if(!original)throw new Error('템플릿 첨부를 찾지 못했습니다.');
+      const id=uid();assetIds.set(sourceId,id);copies.push({sourceId,id});
+      metadata.push({id,...owner({...item,id:ids.get(item.id)!}),name:original.name,type:original.type,size:original.size});
+    }
+
+    const copy={...structuredClone(item),id:ids.get(item.id)!,content:copyContent(item.content,ids,assetIds,owner(item)),assetIds:sourceIds.map(id=>assetIds.get(id)!),updatedAt:now};
 
     if(item.customProperties)copy.customProperties=item.customProperties.map(p=>({...p,id:uid()}));
 

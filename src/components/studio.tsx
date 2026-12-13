@@ -175,7 +175,7 @@ if(!works)return;const w=works.find(item=>item.id===workId)||works[0];rememberSt
 
   if(!s.canUse)return <Login/>;
 
-  if(!s.state)return <div className="loading-screen">원고를 불러오지 못했습니다. {s.error}</div>;
+  if(!s.state)return <div className="loading-screen"><p role="alert">원고를 불러오지 못했습니다. {s.error}</p><button className="button" onClick={()=>window.location.reload()}>다시 시도</button></div>;
   const work=s.state.works.find(w=>w.id===workId)||s.state.works[0];const docs=work.documents;
 
   function returnToWork(id?:string,docId?:string){setNotesOpen(false);window.history.replaceState(null,'',`${window.location.pathname}${window.location.search}`);

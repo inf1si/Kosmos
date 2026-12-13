@@ -338,12 +338,16 @@ export function agentMergeRevert(state:Workspace,snapshot:AgentSnapshot,operatio
   if(current.work&&snapshot.work){
     const old=new Map(snapshot.work.documents.map(d=>[d.id,d]));
 
-    return restoreAgentScope(state,{...current,work:{...current.work,documents:current.work.documents.flatMap(d=>!ids.has(d.id)?[d]:old.has(d.id)?[{...old.get(d.id)!,assetIds:d.assetIds,isPublic:d.isPublic,publicSummary:d.publicSummary}]:[]),navigation:structural?snapshot.work.navigation:current.work.navigation}});
+    if(current.work.documents.some(d=>ids.has(d.id)&&!old.has(d.id)&&(d.customProperties?.length||d.assetIds.length||d.isPublic||d.publicSummary)))return null;
+
+    return restoreAgentScope(state,{...current,work:{...current.work,documents:current.work.documents.flatMap(d=>!ids.has(d.id)?[d]:old.has(d.id)?[{...old.get(d.id)!,assetIds:d.assetIds,customProperties:d.customProperties,isPublic:d.isPublic,publicSummary:d.publicSummary}]:[]),navigation:structural?snapshot.work.navigation:current.work.navigation}});
   }
 
   const old=new Map(snapshot.notes.map(n=>[n.id,n]));
 
-  return restoreAgentScope(state,{...current,notes:current.notes.flatMap(n=>!ids.has(n.id)?[n]:old.has(n.id)?[{...old.get(n.id)!,assetIds:n.assetIds,box:n.box,pinned:n.pinned,linkedWorkIds:n.linkedWorkIds}]:[]),navigation:structural?snapshot.navigation:current.navigation});
+  if(current.notes.some(n=>ids.has(n.id)&&!old.has(n.id)&&(n.customProperties?.length||n.assetIds.length||n.linkedWorkIds.length||n.pinned||n.aiMessages?.length)))return null;
+
+  return restoreAgentScope(state,{...current,notes:current.notes.flatMap(n=>!ids.has(n.id)?[n]:old.has(n.id)?[{...old.get(n.id)!,assetIds:n.assetIds,customProperties:n.customProperties,box:n.box,pinned:n.pinned,linkedWorkIds:n.linkedWorkIds}]:[]),navigation:structural?snapshot.navigation:current.navigation});
 }
 
 /**

@@ -41,9 +41,9 @@ export async function unpublishAuthorProfile(){
 }
 
 export async function fetchCloud(){
-  const {data,error}=await cloud().from('workspaces').select('id,payload,version').single();
+  const {data,error}=await cloud().from('workspaces').select('id,payload,version').maybeSingle();
 
-  if(error&&error.code!=='PGRST116')throw error;
+  if(error)throw error;
 
   return data?{id:z.string().parse(data.id),data:workspaceSchema.parse(data.payload),version:Number(data.version)}:null;
 }
@@ -101,8 +101,12 @@ export class CloudSaveError extends Error {
   constructor(message:string,public code:string){super(message);}
 }
 
-export async function publishCloud(id:string,workId:string,sceneIds:string[]):Promise<Publication>{
-  const {data,error}=await cloud().rpc('publish_work',{p_id:id,p_work_id:workId,p_scene_ids:sceneIds});
+export async function publishCloud(id:string,workId:string,sceneIds:string[],expectedVersion:number):Promise<Publication>{
+  const {data,error}=await cloud().rpc('publish_work',{p_id:id,p_work_id:workId,p_scene_ids:sceneIds,p_expected_version:expectedVersion});
+
+  if(error?.code==='40001')throw new Error('원고가 바뀌었습니다. 다시 확인한 뒤 게시하세요.');
+
+  if(error?.code==='PGRST202')throw new Error('게시 버전 확인 기능이 서버에 적용되지 않았습니다.');
 
   if(error)throw error;
 

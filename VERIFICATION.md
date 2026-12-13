@@ -1,5 +1,14 @@
 # 구현 검증
 
+## 2026-12-13 — 집필실 저장과 게시 점검
+
+- 기준은 PR #156과 #157을 포함한 main `df04ab7`이다. 로컬 Node 24와 Chromium, 합성 원고와 모의 Supabase 응답을 사용했다. 새 운영 백업, 실제 원고 수정, 운영 게시, DB 적용은 하지 않았다.
+- [저장·노트 회귀 검사](tests/studio-integrity.test.ts)와 [PostgreSQL 검사](tests/internal-references.test.ts)를 포함한 `pnpm test` 383개 통과. PGlite에서 버전 누락·변경, 다른 문서 ID, 중복 ID, 이전 게시 함수 직접 호출을 거부했다. 기존 공개본은 보존하고 새 판본에서는 비공개 참조를 제거했다.
+- [브라우저 회귀 검사](tests/browser/studio-integrity.mjs) 10개 통과. 표 안 체크리스트 편집과 새로고침, 새 탭의 원고 갱신, 충돌 선택 중 다른 탭의 새 글과 이력, 용량 거절 후 수정·재전송, 첫 조회 실패와 기기 사본 유무에 따른 복귀, 수동 백업 중단과 재시도, 게시 버전 변경과 열린 창의 내용 변경, 다른 노트의 이미지 붙여넣기를 확인했다. 이미지 붙여넣기 직후 커서 갱신 시점에 따라 삽입이 중단되는 경우를 고친 뒤 실행 취소·다시 실행, 새로고침, 템플릿, 원본 영구 삭제 후 이력 없는 ZIP 복원과 파일 바이트까지 확인했다.
+- [기존 동기화 복구 검사](tests/browser/sync-recovery.mjs) 6개 통과. 응답을 잃은 저장은 같은 ID로 재시도했다. 브라우저 검사는 로컬 앱과 같은 Supabase 프로젝트 이름의 합성 로그인 키를 `KOSMOS_TEST_AUTH_STORAGE_KEY`에 지정하고 [Playwright 환경](docs/personal-notes.md)을 설정한 뒤 `pnpm exec tsx tests/browser/studio-integrity.mjs`로 실행한다.
+- 기존 [작업공간](tests/browser/note-spaces.mjs)과 [전체 검색](tests/browser/notes-search.mjs) 검사에서 모듈 경로와 합성 로그인 키를 로컬 빌드에 맞춘 사본으로 빠른 검사를 실행했다. 1,280px와 360px에서 작업공간 16건과 검색 8건을 통과했다. 54개 테마 조합 전체는 실행하지 않았다.
+- 타입 검사와 Anti Slop 린트, Next.js 프로덕션 빌드 통과. 빌드에는 CI와 같은 Google Fonts 모의 응답을 사용했다. 실제 글꼴 다운로드와 운영 서버 연결, 기기 간 실시간 전달은 검증 범위 밖이다.
+
 ## 2026-12-11 — 처음 적용되는 테마를 카세트로
 
 - 기준 main `872e4fb` (PR #156 병합 뒤). 사용자: "디폴트 테마를 이미 있는 카세트퓨처리즘 테마로 바꾸는거 어떻냐고"

@@ -81,7 +81,7 @@ if(number!==undefined&&number!==null&&formatNumber(number,min,max)===undefined)r
     if(v.type==='tableRow'&&(!mergedRow&&!v.content?.length||v.content?.some(c=>!['tableCell','tableHeader'].includes(c?.type))))return false;
 
     if(['tableCell','tableHeader'].includes(v.type)){
-      if(!Array.isArray(v.content)||!v.content.length||v.content.some(c=>!['paragraph','heading','bulletList','orderedList','blockquote','codeBlock','horizontalRule','table'].includes(c?.type)))return false;
+      if(!Array.isArray(v.content)||!v.content.length||v.content.some(c=>!['paragraph','heading','bulletList','orderedList','blockquote','codeBlock','horizontalRule','table'].includes(c?.type)&&!(noteNodes&&(c?.type==='taskList'||c?.type==='noteImage'))))return false;
 
       for(const key of ['colspan','rowspan']){const span=attrs[key];
 

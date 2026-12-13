@@ -47,7 +47,7 @@ if(firstPerTerm)break;}
 
   for(const range of ranges.sort((a,b)=>a.from-b.from||a.to-b.to)){const last=merged.at(-1);
 
-if(last&&range.from<=last.to)last.to=Math.max(last.to,range.to);else merged.push({...range});}
+if(last&&range.from<last.to)last.to=Math.max(last.to,range.to);else merged.push({...range});}
 
   return merged;
 }

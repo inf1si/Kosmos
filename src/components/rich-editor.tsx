@@ -1,5 +1,6 @@
 'use client';
 
+import { pasteNoteImages, type CopyNoteImages } from '@/lib/note-image-paste';
 import { documentTitle } from '@/lib/model';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -40,7 +41,7 @@ type LinkCopy={tool:string;title:string;select:string;open:string};
 const SETTING_LINK_COPY:LinkCopy={tool:'설정 링크 추가',title:'설정집 연결',select:'연결할 설정',open:'옆에 열기'};
 
 /** Notes-only tools: checklists and in-body images. onImage stores the file as a note attachment and returns its id. */
-export type NoteTools={extensions:AnyExtension[];onImage:(file:File)=>Promise<string>};
+export type NoteTools={extensions:AnyExtension[];onImage:(file:File)=>Promise<string>;copyImages:CopyNoteImages};
 
 /** heading replaces the default kicker and title; toolbarEnd sits at the right of the toolbar; appearances counts each setting's referring documents for the link preview. */
 export function RichEditor({doc,onChange,wiki,onWikiClick,readonly=false,heading,toolbarEnd,renderToolbarEnd,appearances,autofocus=false,contentLabel,linkCopy=SETTING_LINK_COPY,noteTools,aiTools,references,searchJump,onSearchJump}:{doc:NovelDocument;onChange:(content:RichNode)=>void;wiki:NovelDocument[];onWikiClick:(id:string)=>void;readonly?:boolean;heading?:ReactNode;toolbarEnd?:ReactNode;renderToolbarEnd?:(selection:RichNode|null)=>ReactNode;appearances?:Record<string,number>;autofocus?:boolean;contentLabel?:string;linkCopy?:LinkCopy;noteTools?:NoteTools;aiTools?:{scope:EditorAIScope;onContinue:()=>void};searchJump?:WorkspaceSearchJump|null;onSearchJump?:()=>void;references?:{onPreview:(ref:InternalReference)=>void;onConnections:()=>void;open:boolean}}){
@@ -59,7 +60,15 @@ export function RichEditor({doc,onChange,wiki,onWikiClick,readonly=false,heading
   const editor=useEditor({immediatelyRender:false,editable:!readonly,autofocus:autofocus?'end':false,
     extensions:[...editorExtensions,InternalReferenceNode,...(noteTools?.extensions||[])],
     content:doc.content,
-    editorProps:{attributes:{class:'manuscript','aria-label':contentLabel||`${documentTitle(doc)} 원고`,spellcheck:'false'},handleClick:(_view,_pos,event)=>{const element=event.target instanceof Element?event.target.closest('[data-wiki-id]'):null;
+    editorProps:{
+      handlePaste:(view,_event,slice)=>!!noteTools&&pasteNoteImages(view,slice,doc.assetIds,noteTools.copyImages),
+      handleDrop:(view,event,slice,moved)=>{
+        if(!noteTools||moved)return false;
+        const point=view.posAtCoords({left:event.clientX,top:event.clientY});
+
+        return !!point&&pasteNoteImages(view,slice,doc.assetIds,noteTools.copyImages,point.pos);
+      },
+      attributes:{class:'manuscript','aria-label':contentLabel||`${documentTitle(doc)} 원고`,spellcheck:'false'},handleClick:(_view,_pos,event)=>{const element=event.target instanceof Element?event.target.closest('[data-wiki-id]'):null;
 
 if(element&&event.ctrlKey){onWikiClick(element.getAttribute('data-wiki-id')!);
 
