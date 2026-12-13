@@ -1,6 +1,6 @@
 # 구현 상태와 확인 범위
 
-2026-12-13 **백업 복원 중 다른 탭 편집 보호** — `importBackup`이 복구 지점·첨부·이력 저장 중 다른 탭에서 저장한 새 노트나 원고를 덮어쓰지 않도록 `db.transaction` 안의 `db.workspaces` 버전 확인과 `update` 직전 동기 검사를 추가했다(`restore`에도 `localVersion` 확인 추가). 로컬 단위·정적·빌드와 합성 Supabase 두 탭 Chromium 검사(`studio-integrity.mjs`)를 확인했고 운영 환경과 실제 브라우저 수동 조작은 미확인이다. [백업과 복구](backup-restore.md)·[검증](../VERIFICATION.md).
+2026-12-13 **백업 복원 중 다른 탭 편집 보호** — `importBackup`이 ZIP 읽기(`readBackup`) 전에 기준 버전을 고정하고, 복원 전 체크포인트·첨부·가져온 이력·작업공간 저장을 `db.workspaces` 포함 단일 트랜잭션으로 묶어 복원 중 다른 탭 변경을 보존하고 실패 시 기존 복구 이력 50건도 유지하게 했다(`restore`·`restoreServerRevision`도 동일 보강). 로컬 단위·정적·빌드와 합성 Supabase 두 탭 Chromium 검사(`studio-integrity.mjs`)를 확인했고 운영 환경과 실제 브라우저 수동 조작은 미확인이다. [백업과 복구](backup-restore.md)·[검증](../VERIFICATION.md).
 
 2026-12-13 **복원 전 병합 한도 검증·노트 복사 한도 안내** — 구형 ZIP 백업과 로컬·서버 이력 복원이 첨부 업로드·기기 저장 전에 보존 병합 결과를 `workspaceSchema`와 첨부 2,000개 한도로 먼저 검증하게 했고, 노트를 작품으로 복사·폴더로 새 작품 만들기에서 문서당 200개·전체 2,000개 초과 시 원시 `ZodError` 대신 한국어 안내를 띄우게 했다. 로컬 단위·정적·빌드 검사만 확인했고 운영 환경과 실제 브라우저 복원 화면은 미확인이다. [백업과 복구](backup-restore.md)·[개인 노트](personal-notes.md)·[검증](../VERIFICATION.md).
 

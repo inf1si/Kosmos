@@ -221,7 +221,68 @@ async function run(scenario){
     const legacyZip=await createBackupArchive(legacy,[],extraAssets.map(a=>({id:a.id,blob:new Blob([image],{type:'image/png'})})));
     const zipBuffer=Buffer.from(await legacyZip.blob.arrayBuffer());
 
-    // 1) Concurrent note created in Tab B while Tab A is checking backup assets.
+    // Pre-fill 50 local revisions so an aborted restore must not trim the oldest revision.
+    const oldestId=uid();
+    await page.evaluate(({oldest,snapshot})=>new Promise((resolve,reject)=>{
+      const req=indexedDB.open('orbit-novel-studio-v1');
+      req.onsuccess=()=>{
+        const db=req.result,tx=db.transaction(['workspaces','revisions'],'readwrite');
+        const ws=tx.objectStore('workspaces').getAll();
+        ws.onsuccess=()=>{
+          const ns=ws.result[0].namespace,revs=tx.objectStore('revisions');
+          revs.clear();
+          const baseTime=Date.parse('2026-01-01T00:00:00.000Z');
+
+          for(let i=0;i<50;i++){
+            revs.put({id:i===0?oldest:crypto.randomUUID(),namespace:ns,createdAt:new Date(baseTime+i*1000).toISOString(),label:i===0?'가장 오래된 이력':`기존 이력 ${i}`,data:snapshot});
+          }
+        };
+
+        tx.oncomplete=()=>{db.close();resolve();};
+
+        tx.onerror=()=>reject(tx.error);
+      };
+    }),{oldest:oldestId,snapshot:remote});
+
+    await modal('backup');
+    await page.getByLabel('백업 ZIP 파일').setInputFiles({name:'legacy-backup.zip',mimeType:'application/zip',buffer:zipBuffer});
+    await page.getByText('파일의 무결성을 확인했습니다.').waitFor();
+
+    // 1) Concurrent note created in Tab B while Tab A is inside readBackup(file).
+    let releaseRead;
+    const readPaused=new Promise(resolve=>{releaseRead=resolve;});
+    await page.exposeFunction('__pauseBackupRead',()=>readPaused);
+    await page.evaluate(()=>{
+      let paused=false;
+      const original=Blob.prototype.arrayBuffer;
+      Blob.prototype.arrayBuffer=function(){
+        const result=original.call(this);
+
+        if(!paused&&this instanceof File&&this.name==='legacy-backup.zip'){
+          paused=true;
+
+          return window.__pauseBackupRead().then(()=>result);
+        }
+
+        return result;
+      };
+    });
+
+    await page.getByRole('button',{name:'백업 복원',exact:true}).click();
+    await second.locator('.notes-tools').getByRole('button',{name:'새 노트'}).click();
+    const noteEditor=second.locator('.notes-workspace .manuscript');
+    await noteEditor.waitFor();
+    await noteEditor.click();
+    await second.keyboard.insertText('ZIP 읽기 중 새 노트');
+    await second.waitForFunction(()=>document.body.textContent.includes('전송 대기'));
+    releaseRead();
+    await page.getByRole('dialog').getByText(/복원하는 동안 원고가 바뀌었습니다/).waitFor();
+    assert(((await stored()).data.notes||[]).some(n=>plainText(n.content).includes('ZIP 읽기 중 새 노트')));
+    const revsAfterReadAbort=await read('revisions');
+    assert.equal(revsAfterReadAbort.length,50);
+    assert(revsAfterReadAbort.some(r=>r.id===oldestId));
+
+    // 2) Concurrent note created in Tab B while Tab A is checking backup assets on Storage.
     let releaseUpload;
     let pausedUpload=false;
     const uploadPaused=new Promise(resolve=>{releaseUpload=resolve;});
@@ -234,63 +295,27 @@ async function run(scenario){
       await route.fulfill({body:image,contentType:'image/png'});
     });
 
-    await modal('backup');
-    await page.getByLabel('백업 ZIP 파일').setInputFiles({name:'legacy-backup.zip',mimeType:'application/zip',buffer:zipBuffer});
-    await page.getByText('파일의 무결성을 확인했습니다.').waitFor();
     await page.getByRole('button',{name:'백업 복원',exact:true}).click();
-    await page.waitForFunction(()=>true);
     await second.locator('.notes-tools').getByRole('button',{name:'새 노트'}).click();
-    const noteEditor=second.locator('.notes-workspace .manuscript');
     await noteEditor.waitFor();
     await noteEditor.click();
-    await second.keyboard.insertText('복원 중 작성한 새 노트');
+    await second.keyboard.insertText('업로드 중 새 노트');
     await second.waitForFunction(()=>document.body.textContent.includes('전송 대기'));
     releaseUpload();
     await page.getByRole('dialog').getByText(/복원하는 동안 원고가 바뀌었습니다/).waitFor();
-    assert(((await stored()).data.notes||[]).some(n=>plainText(n.content).includes('복원 중 작성한 새 노트')));
-
-    // 2) Concurrent workspace update arriving AFTER the pre-checkpoint check (exact #160 window).
-    const postCheckNote=addNote((await stored()).data,{...newNote(),title:'체크포인트 중 새 노트',content:fromText('체크포인트 중 저장된 노트')});
-    await page.evaluate(nextWorkspace=>{
-      let injected=false;
-      const originalAdd=IDBObjectStore.prototype.add;
-      IDBObjectStore.prototype.add=function(value,...rest){
-        const req=originalAdd.call(this,value,...rest);
-
-        if(!injected&&this.name==='revisions'&&value&&value.label==='백업 복원 전 원고'){
-          injected=true;
-          const db=this.transaction.db;
-          const tx=db.transaction('workspaces','readwrite');
-          const store=tx.objectStore('workspaces');
-          const get=store.getAll();
-          get.onsuccess=()=>{
-            const row=get.result[0];
-
-            if(row){
-              store.put({...row,data:nextWorkspace,localVersion:row.localVersion+1,dirty:true});
-              const ch=new BroadcastChannel(`orbit:${row.namespace}`);
-              ch.postMessage({version:row.localVersion+1});ch.close();
-            }
-          };
-        }
-
-        return req;
-      };
-    },postCheckNote);
-
-    await page.getByRole('button',{name:'백업 복원',exact:true}).click();
-    await page.getByRole('dialog').getByText(/복원하는 동안 원고가 바뀌었습니다/).waitFor();
-    const afterPostCheck=(await stored()).data;
-    assert((afterPostCheck.notes||[]).some(n=>plainText(n.content).includes('체크포인트 중 저장된 노트')));
-    assert((afterPostCheck.notes||[]).some(n=>plainText(n.content).includes('복원 중 작성한 새 노트')));
+    assert(((await stored()).data.notes||[]).some(n=>plainText(n.content).includes('업로드 중 새 노트')));
+    const revsAfterUploadAbort=await read('revisions');
+    assert.equal(revsAfterUploadAbort.length,50);
+    assert(revsAfterUploadAbort.some(r=>r.id===oldestId));
 
     // 3) Retrying restore now succeeds and preserves both concurrent notes alongside the restored legacy work.
     await page.getByRole('button',{name:'백업 복원',exact:true}).click();
     await page.getByText('원고와 첨부를 복원했습니다.').waitFor();
     await synced();
-    assert((remote.notes||[]).some(n=>plainText(n.content).includes('복원 중 작성한 새 노트')));
-    assert((remote.notes||[]).some(n=>plainText(n.content).includes('체크포인트 중 저장된 노트')));
+    assert((remote.notes||[]).some(n=>plainText(n.content).includes('ZIP 읽기 중 새 노트')));
+    assert((remote.notes||[]).some(n=>plainText(n.content).includes('업로드 중 새 노트')));
     assert.match(body(remote),/구형 백업 원고/);
+    assert((await read('revisions')).some(r=>r.label==='백업 복원 전 원고'));
   }else if(scenario==='publish'||scenario==='publish-refresh'){
     remote.works[0].documents[0].content=fromText('게시하려는 초안');remote.works[0].documents[0].summary='';
     await open();await modal('publish');await page.locator('.publish-scene').getByText('게시하려는 초안').waitFor();
