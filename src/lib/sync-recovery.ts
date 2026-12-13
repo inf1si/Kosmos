@@ -17,3 +17,9 @@ export function recoverLegacyTrash(local:Workspace,remote:Workspace):Workspace|n
 
   return parsed.success?parsed.data:null;
 }
+
+/** save_workspace rejects this payload before recording its request ID. Network failures remain replayable. */
+export function isRejectedWorkspace(error:Error|undefined,payload:Workspace){
+  return error instanceof Error&&'code' in error&&error.code==='P0001'&&error.message==='Invalid workspace'&&
+    payload.formatVersion===1&&Array.isArray(payload.works);
+}

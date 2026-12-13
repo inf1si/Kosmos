@@ -45,9 +45,12 @@ return file;}
     {backupHealth(report)==='overdue'&&<p className="error-message" role="alert">백업이 36시간 이상 지연되었거나 백업 시각이 잘못되었습니다. 다시 실행하세요.</p>}
     {!monitorConfigured&&<p>실행 누락 알림 미연결</p>}
     <div className="modal-actions">
-      <button className="button" disabled={busy} onClick={()=>void run(async()=>{setRestoreResult('');setDownload(null);await s.flush();await s.syncNow();const response=await fetch('/api/backup/run',{method:'POST',headers:await authHeaders()});const result=await response.json();
+      <button className="button" disabled={busy} onClick={()=>void run(async()=>{setRestoreResult('');setDownload(null);const row=await s.syncedRecord();const response=await fetch('/api/backup/run',{method:'POST',headers:await authHeaders()});const result=await response.json();
 
-if(!response.ok)throw new Error(result.error);setReport(result.report);})}>{busy?'백업 작업 중…':'지금 클라우드 백업'}</button>
+if(!response.ok)throw new Error(result.error);
+
+if(result.report?.version!==row.cloudVersion)throw new Error('백업 중 서버 원고가 바뀌었습니다. 동기화 후 다시 확인하세요.');
+setReport(result.report);})}>{busy?'백업 작업 중…':'지금 클라우드 백업'}</button>
       <button className="button" disabled={busy||!report?.archiveKey} onClick={()=>void run(async()=>{await loadArchive();})}>저장된 백업 내려받기</button>
       <button className="button" disabled={busy||!report?.archiveKey} onClick={()=>void run(async()=>{setRestoreResult('');const file=await loadArchive();const result=await verifyBackupRestore(file.blob);setRestoreResult(`복원 시험 완료: 작품 ${result.works}개, 문서 ${result.documents}개, 노트 ${result.notes}개, 이력 ${result.revisions}개, 첨부 ${result.assets}개`);})}>저장된 백업 복원 시험</button>
     </div>

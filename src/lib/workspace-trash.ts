@@ -2,7 +2,7 @@ import { documentTitle } from './model';
 import { newDocument, trashFolderSchema, workspaceSchema, type TrashItem, type Workspace, type Work } from './model';
 import { asDocumentNavigation } from './note-navigation-schema';
 import type { DocumentNavigation } from './document-navigation-schema';
-import { noteTitle, removeNote } from './personal-notes';
+import { noteTitle, noteAttachmentIds, removeNote } from './personal-notes';
 import { applyNoteNavigation, editNoteTree, noteSpaceFor, noteTreeWork, resolveNoteNavigation } from './note-navigation';
 import { removeDocument } from './document-deletion';
 import { applyNavigation, descendantsOf, resolveNavigation } from './document-navigation';
@@ -32,7 +32,7 @@ export function trashRows(items:readonly TrashItem[]=[]):TrashRow[]{
 
 /** Every attachment a trash item still holds. A work also owns attachments no document references any more. */
 function heldAssets(item:TrashItem,state:Workspace){
-  if(item.type==='note')return item.note.assetIds;
+  if(item.type==='note')return noteAttachmentIds(item.note,state.assets);
 
   if(item.type==='document')return item.document.assetIds;
 
@@ -277,7 +277,7 @@ try{restored=applyNavigation(next,nav);}catch(error){if(!(error instanceof Error
 export function purgeTrash(state:Workspace,ids:string[]):Workspace{
   const selected=new Set(ids),removed=(state.trash||[]).filter(t=>selected.has(t.id)),trash=(state.trash||[]).filter(t=>!selected.has(t.id));
   const assetIds=(item:TrashItem)=>heldAssets(item,state);
-  const used=new Set([...state.works.flatMap(w=>w.documents.flatMap(d=>d.assetIds)),...(state.notes||[]).flatMap(n=>n.assetIds),...trash.flatMap(assetIds)]),discarded=new Set(removed.flatMap(assetIds).filter(id=>!used.has(id)));
+  const used=new Set([...state.works.flatMap(w=>w.documents.flatMap(d=>d.assetIds)),...(state.notes||[]).flatMap(n=>noteAttachmentIds(n,state.assets)),...trash.flatMap(assetIds)]),discarded=new Set(removed.flatMap(assetIds).filter(id=>!used.has(id)));
 
   return checked({...state,trash,assets:state.assets.filter(a=>!discarded.has(a.id))});
 }

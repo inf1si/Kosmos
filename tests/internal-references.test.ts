@@ -181,10 +181,16 @@ test('PostgreSQL publisher removes every private reference before storage/respon
     await pg.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid,bucket_id text,name text);alter table storage.objects enable row level security;create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;grant usage on schema public,storage to anon,authenticated;create publication supabase_realtime;`);
     await pg.exec(await readFile(new URL('../supabase/migrations/001_studio.sql',import.meta.url),'utf8'));
     await pg.exec(await readFile(new URL('../supabase/migrations/20261025130617_internal_references.sql',import.meta.url),'utf8'));
+    await pg.exec(await readFile(new URL('../supabase/migrations/20261213051211_checked_publication.sql',import.meta.url),'utf8'));
     const {state,source,note,mentions}=containerFixture(),author=uid();await pg.query('insert into auth.users values ($1)',[author]);await pg.query('insert into public.authors values ($1)',[author]);
     await pg.exec('set role authenticated');await pg.query("select set_config('request.jwt.claim.sub',$1,false)",[author]);
     const initial=await pg.query<{r:{id:string}}>('select public.initialize_workspace($1::jsonb) r',[JSON.stringify(state)]),id=initial.rows[0].r.id;
-    const published=await pg.query<{r:unknown}>('select public.publish_work($1,$2,$3::uuid[]) r',[id,state.works[0].id,[source.id]]),snapshot=JSON.stringify(published.rows[0].r);
+    const publish=(version:number|null,ids=[source.id])=>pg.query<{r:unknown}>('select public.publish_work($1,$2,$3::uuid[],$4) r',[id,state.works[0].id,ids,version]);
+    const published=await publish(0),snapshot=JSON.stringify(published.rows[0].r);
+    await assert.rejects(()=>pg.query('select public.publish_work($1,$2,$3::uuid[])',[id,state.works[0].id,[source.id]]),/permission/);
+    await assert.rejects(()=>publish(0,[source.id,uid()]),/Invalid scene selection/);
+    await assert.rejects(()=>publish(0,[source.id,source.id]),/Invalid scene selection/);
+    await assert.rejects(()=>publish(null),{code:'40001'});
 
     for(const secret of [note.id,note.title,internalReferenceType,...mentions.filter(ref=>ref.kind!=='work').flatMap(ref=>[ref.targetId,ref.label])])assert(!snapshot.includes(secret));
     assert(snapshot.includes('앞 문장'));publicationSchema.parse(published.rows[0].r);
@@ -192,7 +198,14 @@ test('PostgreSQL publisher removes every private reference before storage/respon
     await pg.exec('reset role');
     const saved=await pg.query<{payload:typeof state}>('select payload from public.workspaces where id=$1',[id]);assert.deepEqual(saved.rows[0].payload.works[0].documents.find(doc=>doc.id===source.id)?.content,source.content);
     await assert.rejects(()=>pg.query('update public.publications set payload=jsonb_set(payload,\'{scenes,0,content}\',$1::jsonb)',[JSON.stringify(source.content)]),/publications_no_internal_references/);
-    await pg.exec('set role anon');const rows=await pg.query<{payload:unknown}>('select payload from public.publications where active');assert.equal(JSON.stringify(rows.rows[0].payload),snapshot);
+    await pg.exec('set role authenticated');
+    const draft=structuredClone(state);
+    draft.works[0].documents.find(d=>d.id===source.id)!.content=fromText('검토하지 않은 초안');
+    await pg.query('select public.save_workspace($1,0,$2::jsonb,$3)',[id,JSON.stringify(draft),uid()]);
+    await assert.rejects(()=>publish(0),{code:'40001'});
+    await pg.exec('set role anon');
+    await assert.rejects(()=>publish(1),/permission/);
+    const rows=await pg.query<{payload:unknown}>('select payload from public.publications where active');assert.equal(JSON.stringify(rows.rows[0].payload),snapshot);
     await assert.rejects(()=>pg.query('select public.publish_work($1,$2,$3::uuid[])',[id,state.works[0].id,[source.id]]),/permission/);
   }finally{await pg.close();}
 });

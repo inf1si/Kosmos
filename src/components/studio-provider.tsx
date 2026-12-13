@@ -4,7 +4,7 @@ import { assetSchema } from '@/lib/model';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Workspace, LocalRecord, uid, Revision, Publication, makePublication, withdrawPublication, AssetMeta } from '@/lib/model';
 import { seedWorkspace } from '@/lib/seed';
-import { db, writeLocal, checkpoint, LocalConflict, listRevisions } from '@/lib/database';
+import { db, openLocal, writeLocal, checkpoint, LocalConflict, listRevisions } from '@/lib/database';
 import { cloud, cloudConfigured, fetchCloud, initializeCloud, saveCloud, agentCommitAt, publishCloud, unpublishCloud, authorLibrary, reorderLibrary, cloudRevisions, cloudRevision, type ServerRevision } from '@/lib/cloud';
 import { previewPositions, previewPublicationPosition, previewPublications, reorderPreviewLibrary, type LibraryItem } from '@/lib/library-order';
 import { createBackupArchive, readBackup } from '@/lib/backup';
@@ -16,14 +16,14 @@ import { preserveNotes, preserveNoteDetails, prepareFolderWork, prepareNoteCopy,
 import { materializeNoteNavigation } from '@/lib/note-navigation';
 import { materializeTrash, preserveTrash, trashNote as moveNoteToTrash, trashDocument as moveDocumentToTrash, trashDocumentFolder as moveDocumentFolderToTrash, trashNoteFolder as moveNoteFolderToTrash, trashWork as moveWorkToTrash, restoreTrash as restoreTrashItem, purgeTrash as purgeTrashItems } from '@/lib/workspace-trash';
 import type { NovelDocument } from '@/lib/model';
-import { isRejectedLegacyTrashSave,recoverLegacyTrash } from '@/lib/sync-recovery';
+import { isRejectedLegacyTrashSave,isRejectedWorkspace,recoverLegacyTrash } from '@/lib/sync-recovery';
 import { prepareTemplate, prepareTemplateApplication, preserveTemplateData, removeTemplate, type TemplateSource, type TemplateTarget } from '@/lib/workspace-templates';
 import { useAppPreferences } from './use-app-preferences';
 import { preserveWorkShelves } from '@/lib/work-shelves';
 import { preserveWorkFavorites } from '@/lib/work-favorites';
 import { agentCommitJoiner } from '@/lib/writing-agent';
 
-type Conflict={local:Workspace;remote:Workspace;remoteLocalVersion?:number;remoteCloudVersion?:number};
+type Conflict={local:Workspace;remote:Workspace;localVersion:number;cloudVersion:number;remoteCloudVersion?:number};
 
 type StudioContextValue={
   state:Workspace|null;namespace:string;loading:boolean;status:string;error:string;conflict:Conflict|null;
@@ -37,16 +37,17 @@ type StudioContextValue={
   importDocuments:(bundle:ImportBundle,choices:ImportChoice[],target:{workId:string}|{title:string;form:Work['form']})=>Promise<string>;
   exportDocuments:(workId:string,documentIds:string[],format:ExportFormat)=>Promise<TransferDownload>;
   captureBookWork:(workId:string)=>Promise<Work>;
-  publish:(workId:string,sceneIds:string[])=>Promise<Publication>;unpublish:(workId:string)=>Promise<void>;
+  publish:(reviewed:Work,sceneIds:string[])=>Promise<Publication>;unpublish:(workId:string)=>Promise<void>;
   libraryPublications:()=>Promise<LibraryItem[]>;setLibraryOrder:(ids:string[])=>Promise<LibraryItem[]>;
   addAsset:(workId:string,docId:string,file:File)=>Promise<void>;
+  copyNoteImages:(noteId:string,ids:string[],isCurrent:()=>boolean)=>Promise<Map<string,string>>;
   addNoteAsset:(noteId:string,file:File)=>Promise<string>;importNotes:(bundle:ImportBundle,folderTitle:string,spaceId?:string)=>Promise<{folderId:string;count:number}>;createWorkFromFolder:(folderId:string,target:{title:string;form:Work['form']})=>Promise<string>;copyNote:(noteId:string,workId:string,kind:NovelDocument['kind'])=>Promise<string>;
   trashNote:(noteId:string)=>Promise<void>;
   trashDocument:(workId:string,docId:string)=>Promise<string>;trashWork:(workId:string)=>Promise<void>;
   trashDocumentFolder:(workId:string,folderId:string)=>Promise<string>;trashNoteFolder:(folderId:string)=>Promise<void>;
   restoreTrash:(id:string)=>Promise<void>;purgeTrash:(ids:string[])=>Promise<void>;
   resolve:(choice:'local'|'remote')=>Promise<void>;login:(email:string,password:string)=>Promise<void>;logout:()=>Promise<void>;
-  flush:()=>Promise<void>;syncNow:()=>Promise<void>;refreshCloud:()=>Promise<void>;clearError:()=>void;
+  flush:()=>Promise<void>;syncedRecord:()=>Promise<LocalRecord>;syncNow:()=>Promise<void>;refreshCloud:()=>Promise<void>;clearError:()=>void;
   saveTemplate:(source:TemplateSource,selected:string[],name:string)=>Promise<string>;
   applyTemplate:(id:string,target:TemplateTarget)=>Promise<string[]>;deleteTemplate:(id:string)=>Promise<void>;
 };
@@ -72,8 +73,15 @@ export function StudioProvider({children,localPreview}:{children:ReactNode;local
   const openedFor=useRef<string|null|undefined>(undefined);
   const [joined,setJoined]=useState<Record<string,number>>({});const updateRef=useRef<StudioContextValue['update']>(()=>{});
   const syncError=useRef<string|null>(null);
+  const rejectedSave=useRef<Pick<LocalRecord,'namespace'|'localVersion'>|null>(null);
   const canUse=cloudConfigured?!!user:localPreview;
-  const showConflict=useCallback((value:Conflict)=>{conflictRef.current=value;setConflict(value);setStatus('충돌 확인 필요');},[]);
+
+  const showConflict=useCallback((value:Pick<Conflict,'local'|'remote'|'remoteCloudVersion'>,base=recordRef.current)=>{
+    if(!base)return;
+    const snapshot={...value,localVersion:base.localVersion,cloudVersion:base.cloudVersion};
+    conflictRef.current=snapshot;setConflict(snapshot);setStatus('충돌 확인 필요');
+  },[]);
+
   const setCurrent=useCallback((data:Workspace)=>{dataRef.current=data;setState(data);},[]);
 
   // One agent commit on top of what this device last saw is joined with unsent edits elsewhere. Anything else stays a conflict.
@@ -105,7 +113,7 @@ return next?.state??state;});
     const step=saveQueue.current.then(()=>db.transaction('rw',db.workspaces,async()=>{
       const row=await db.workspaces.get(target);
 
-      if(!row||row.cloudVersion!==baseVersion||conflictRef.current||namespaceRef.current!==target)throw new Error('원고가 바뀌었습니다.');
+      if(!row||row.localVersion!==recordRef.current?.localVersion||row.cloudVersion!==baseVersion||conflictRef.current||namespaceRef.current!==target)throw new Error('원고가 바뀌었습니다.');
       const next={...row,cloudVersion:remoteVersion,pendingRequest:undefined};await db.workspaces.put(next);recordRef.current=next;
     }));
 
@@ -134,27 +142,52 @@ return;}
         const targetNamespace=namespaceRef.current,targetCloudId=cloudId.current;
 
         if(!targetCloudId||conflictRef.current)return;
-        const r=await db.workspaces.get(targetNamespace);
 
-        if(!r?.dirty||conflictRef.current)return;
+        if(rejectedSave.current?.namespace===targetNamespace&&rejectedSave.current.localVersion===recordRef.current?.localVersion)return;
+
+        // Reserve the ID and payload together. All tabs replay the same unacknowledged operation.
+        const operation=await db.transaction('rw',db.workspaces,async()=>{
+          const row=await db.workspaces.get(targetNamespace);
+
+          if(!row?.dirty||row.localVersion!==recordRef.current?.localVersion||conflictRef.current||namespaceRef.current!==targetNamespace)return;
+
+          if(row.pendingRequest?.baseVersion===row.cloudVersion)return row.pendingRequest;
+          const request={id:uid(),localVersion:row.localVersion,baseVersion:row.cloudVersion,data:row.data};
+          await db.workspaces.put({...row,pendingRequest:request});
+
+          return request;
+        }).catch(()=>{
+          if(namespaceRef.current===targetNamespace){
+            setStatus('클라우드 재시도 필요');
+            setError('기기 저장 상태를 확인하지 못했습니다. ZIP으로 백업하세요.');
+          }
+        });
+
+        if(!operation||namespaceRef.current!==targetNamespace||conflictRef.current)return;
         syncing.current=true;setStatus('클라우드 동기화 중');
-        const operation=r.pendingRequest?.baseVersion===r.cloudVersion?r.pendingRequest:{id:uid(),localVersion:r.localVersion,baseVersion:r.cloudVersion,data:r.data};
         let keepGoing=false;
 
         try{
-          await db.transaction('rw',db.workspaces,async()=>{const row=await db.workspaces.get(targetNamespace);
-
-if(row&&namespaceRef.current===targetNamespace)await db.workspaces.put({...row,pendingRequest:operation});});
           const result=await saveCloud(targetCloudId,operation.baseVersion,operation.data,operation.id);
 
           if(namespaceRef.current!==targetNamespace)return;
 
           if(result.status==='conflict'){
+            const latest=await db.workspaces.get(targetNamespace);
+
+            if(namespaceRef.current!==targetNamespace||latest?.pendingRequest?.id!==operation.id||conflictRef.current)return;
+
+            if(latest.localVersion!==recordRef.current?.localVersion){
+              showConflict({local:dataRef.current!,remote:latest.data},latest);
+
+              return;
+            }
+
             if(await joinAgent(result.payload!,result.version,operation.baseVersion)){keepGoing=true;continue;}
 
             try{await checkpoint(targetNamespace,dataRef.current!,'클라우드 충돌, 기기 원고');}catch{setError('충돌 원고를 이력에 저장하지 못했습니다. ZIP으로 보관하세요.');}
 
-            showConflict({local:dataRef.current!,remote:result.payload!,remoteCloudVersion:result.version});
+            if(namespaceRef.current===targetNamespace&&!conflictRef.current)showConflict({local:dataRef.current!,remote:result.payload!,remoteCloudVersion:result.version});
 
 return;
           }
@@ -162,15 +195,38 @@ return;
           await db.transaction('rw',db.workspaces,async()=>{
             const current=await db.workspaces.get(targetNamespace);
 
-if(!current||namespaceRef.current!==targetNamespace)return;
+            if(!current||current.pendingRequest?.id!==operation.id||current.cloudVersion!==operation.baseVersion||namespaceRef.current!==targetNamespace)return;
             const next={...current,cloudVersion:result.version,dirty:current.localVersion!==operation.localVersion,pendingRequest:undefined};
-            await db.workspaces.put(next);recordRef.current=next;
+            await db.workspaces.put(next);
+
+            if(namespaceRef.current!==targetNamespace||current.localVersion!==recordRef.current?.localVersion||conflictRef.current)return;
+            recordRef.current=next;
             keepGoing=next.dirty;
+            channelRef.current?.postMessage({version:next.localVersion});
+
+            if(pending.current)return;
             setStatus(next.dirty?'이 기기에 저장됨, 전송 대기':'클라우드 동기화됨');
           });
           const message=syncError.current;setError(value=>value===message?'':value);syncError.current=null;
         }catch(e){
           try{
+            if(isRejectedWorkspace(e instanceof Error?e:undefined,operation.data)){
+              const rejected=await db.transaction('rw',db.workspaces,async()=>{
+                const latest=await db.workspaces.get(targetNamespace);
+
+                if(namespaceRef.current!==targetNamespace||latest?.pendingRequest?.id!==operation.id||latest.cloudVersion!==operation.baseVersion)return;
+                await db.workspaces.put({...latest,pendingRequest:undefined});
+
+                return latest;
+              });
+
+              if(!rejected||rejected.localVersion!==recordRef.current?.localVersion)return;
+
+              if(rejected.localVersion!==operation.localVersion)continue;
+              rejectedSave.current={namespace:targetNamespace,localVersion:rejected.localVersion};
+              throw new Error('클라우드 저장 용량을 초과했습니다. ZIP으로 백업한 뒤 원고 용량을 줄이세요.');
+            }
+
             if(!isRejectedLegacyTrashSave(e instanceof Error?e:undefined,operation.data))throw e;
             const remote=await fetchCloud();
 
@@ -183,7 +239,7 @@ if(!current||namespaceRef.current!==targetNamespace)return;
 
                 if(namespaceRef.current!==targetNamespace||cloudId.current!==targetCloudId||!current||current.pendingRequest?.id!==operation.id||current.cloudVersion!==operation.baseVersion)return;
 
-                if(current.localVersion!==recordRef.current?.localVersion){showConflict({local:dataRef.current!,remote:current.data,remoteLocalVersion:current.localVersion});
+                if(current.localVersion!==recordRef.current?.localVersion){showConflict({local:dataRef.current!,remote:current.data},current);
 
 return;}
 
@@ -250,7 +306,7 @@ return;}
 
         if(e instanceof LocalConflict&&e.remote){try{await checkpoint(targetNamespace,dataRef.current!,'다른 창과 충돌, 현재 원고');}catch{setError('충돌 원고를 이력에 저장하지 못했습니다. ZIP으로 보관하세요.');}
 
-showConflict({local:dataRef.current!,remote:e.remote.data,remoteLocalVersion:e.remote.localVersion});}
+showConflict({local:dataRef.current!,remote:e.remote.data},e.remote);}
         else {setError('기기 저장 실패: 저장 공간과 브라우저 설정을 확인하세요.');setStatus('저장 실패, 백업 필요');}
       }finally{pending.current--;}
     });
@@ -261,64 +317,111 @@ showConflict({local:dataRef.current!,remote:e.remote.data,remoteLocalVersion:e.r
 
   useEffect(()=>{updateRef.current=update;},[update]);
 
-  const flush=useCallback(async()=>{await saveQueue.current;
+  const flush=useCallback(async()=>{
+    await saveQueue.current;
 
-if(conflictRef.current)throw new Error('원고 충돌을 먼저 확인하세요.');const stored=await db.workspaces.get(namespaceRef.current);
+    const stored=await db.workspaces.get(namespaceRef.current);
 
-if(!stored||JSON.stringify(stored.data)!==JSON.stringify(dataRef.current))throw new Error('기기 저장이 끝나지 않았습니다. 다시 저장하거나 백업하세요.');},[]);
+    if(conflictRef.current)throw new Error('원고 충돌을 먼저 확인하세요.');
+
+    if(!stored||stored.namespace!==namespaceRef.current||stored.localVersion!==recordRef.current?.localVersion||pending.current||JSON.stringify(stored.data)!==JSON.stringify(dataRef.current))throw new Error('기기 저장이 끝나지 않았습니다. 다시 저장하거나 백업하세요.');
+  },[]);
+
+  async function syncedRecord(){
+    await flush();await syncNow();await saveQueue.current;
+    const row=await db.workspaces.get(namespace);
+
+    if(!cloudId.current||namespace!==namespaceRef.current||conflictRef.current||pending.current||!row||row.dirty||row.pendingRequest||
+       row.localVersion!==recordRef.current?.localVersion||JSON.stringify(row.data)!==JSON.stringify(dataRef.current)){
+      throw new Error('클라우드에 저장되지 않은 변경이 있습니다. 동기화 후 다시 시도하세요.');
+    }
+
+    return row;
+  }
 
   useEffect(()=>{
-    let disposed=false;let authSub:{unsubscribe:()=>void}|undefined;
+    let disposed=false,retryId:string|null=null;
+    let authSub:{unsubscribe:()=>void}|undefined;
 
     async function open(uidValue:string|null){
-      if(openedFor.current===uidValue)return;openedFor.current=uidValue;
+      if(disposed||openedFor.current===uidValue)return;
+      openedFor.current=uidValue;retryId=null;
       setLoading(true);setUser(null);cloudId.current=null;setConflict(null);conflictRef.current=null;
+      setError('');rejectedSave.current=null;recordRef.current=null;dataRef.current=null;setState(null);setLastExportAt(null);
       const ns=uidValue?`author:${uidValue}`:'preview';namespaceRef.current=ns;setNamespace(ns);
+      const cancelled=()=>disposed||openedFor.current!==uidValue;
 
-      if(cloudConfigured&&!uidValue){setState(null);dataRef.current=null;setLoading(false);
+      if(cloudConfigured?!uidValue:!localPreview){setLoading(false);
 
-return;}
-
-      if(!cloudConfigured&&!localPreview){setLoading(false);
-
-return;}
+        return;
+      }
 
       try{
-        if(uidValue){const author=await cloud().from('authors').select('user_id').eq('user_id',uidValue).single();
-
-if(disposed||openedFor.current!==uidValue)return;
-
-if(author.error||!author.data)throw new Error('이 계정에는 집필실 권한이 없습니다.');setUser(uidValue);}
-
-        let row=await db.workspaces.get(ns);
-
-        if(!row){row={namespace:ns,data:seedWorkspace(),localVersion:0,cloudVersion:0,dirty:false,lastExportAt:null};await db.workspaces.put(row);await checkpoint(ns,row.data,'처음 시작');}
-
-        if(disposed||openedFor.current!==uidValue)return;recordRef.current=row;setCurrent(row.data);setLastExportAt(row.lastExportAt);setStatus(cloudConfigured?'클라우드 확인 중':'이 기기에 저장됨');
+        let remote:Awaited<ReturnType<typeof fetchCloud>>=null;
+        let cached:LocalRecord|undefined;
 
         if(uidValue){
-          const remote=await fetchCloud()||await initializeCloud(row.data);
+          const author=await cloud().from('authors').select('user_id').eq('user_id',uidValue).single();
 
-          if(disposed||openedFor.current!==uidValue)return;cloudId.current=remote.id;
+          if(cancelled())return;
 
-          if(row.dirty&&row.cloudVersion!==remote.version){
-            if(row.pendingRequest?.baseVersion===row.cloudVersion)scheduleSync();
-            else if(!await joinAgent(remote.data,remote.version,row.cloudVersion))showConflict({local:row.data,remote:remote.data,remoteCloudVersion:remote.version});
-          }else if(!row.dirty){
-            let applied:LocalRecord|null=null;
-            await db.transaction('rw',db.workspaces,async()=>{
-              const latest=await db.workspaces.get(ns);
+          if(author.error||!author.data)throw new Error('이 계정에는 집필실 권한이 없습니다.');
+          setUser(uidValue);
+          cached=await db.workspaces.get(ns);
 
-              if(!latest||latest.dirty||pending.current||disposed||openedFor.current!==uidValue)return;
-              const next={...latest,data:remote.data,cloudVersion:remote.version};await db.workspaces.put(next);applied=next;
-            });
+          if(cancelled())return;
 
-            if(applied&&!disposed&&openedFor.current===uidValue){recordRef.current=applied;setCurrent(remote.data);setStatus('클라우드 동기화됨');}
-          }else scheduleSync();
+          try{
+            remote=await fetchCloud();
+
+            if(cancelled())return;
+
+            if(!remote)remote=await initializeCloud(cached?.data??seedWorkspace());
+          }catch{
+            if(cancelled())return;
+
+            if(!cached){retryId=uidValue;throw new Error('클라우드 연결을 확인하세요.');}
+
+            setError('클라우드 연결을 확인하세요.');
+          }
         }
-      }catch(e){if(!disposed&&openedFor.current===uidValue){setError(e instanceof Error?e.message:'원고를 불러오지 못했습니다.');setStatus('클라우드 연결 확인 필요');}}
-      finally{if(!disposed&&openedFor.current===uidValue)setLoading(false);}
+
+        if(cancelled())return;
+        const {row,created,changed}=await openLocal(ns,remote,seedWorkspace);
+
+        if(cancelled())return;
+        recordRef.current=row;setCurrent(row.data);setLastExportAt(row.lastExportAt);
+        cloudId.current=remote?.id??null;
+
+        if(changed){
+          const channel=new BroadcastChannel(`orbit:${ns}`);
+          channel.postMessage({version:row.localVersion});channel.close();
+        }
+
+        if(created)void checkpoint(ns,row.data,'처음 시작').catch(()=>{if(!cancelled())setError('첫 복구 지점을 만들지 못했습니다.');});
+
+        if(!remote){setStatus(uidValue?'클라우드 연결 확인 필요':'이 기기에 저장됨');
+
+          return;
+        }
+
+        if(row.dirty){
+          setStatus('이 기기에 저장됨, 전송 대기');
+
+          if(row.cloudVersion<remote.version&&row.pendingRequest?.baseVersion!==row.cloudVersion){
+            if(!await joinAgent(remote.data,remote.version,row.cloudVersion)&&!cancelled())showConflict({local:row.data,remote:remote.data,remoteCloudVersion:remote.version},row);
+          }else scheduleSync();
+        }else setStatus('클라우드 동기화됨');
+      }catch(e){if(!cancelled()){setError(e instanceof Error?e.message:'원고를 불러오지 못했습니다.');setStatus('클라우드 연결 확인 필요');}}
+      finally{if(!cancelled())setLoading(false);}
     }
+
+    const retry=()=>{
+      if(!retryId||openedFor.current!==retryId||disposed)return;
+      openedFor.current=undefined;void open(retryId);
+    };
+
+    window.addEventListener('online',retry);window.addEventListener('focus',retry);
 
     if(cloudConfigured){
       void cloud().auth.getSession().then(({data})=>open(data.session?.user.id||null));
@@ -326,48 +429,83 @@ if(author.error||!author.data)throw new Error('이 계정에는 집필실 권한
     }else void open(null);
 
     return()=>{disposed=true;openedFor.current=undefined;authSub?.unsubscribe();
+      window.removeEventListener('online',retry);window.removeEventListener('focus',retry);
 
 if(timer.current)clearTimeout(timer.current);};
   },[joinAgent,localPreview,scheduleSync,setCurrent,showConflict]);
   useEffect(()=>{
     if(!state)return;
     const channel=new BroadcastChannel(`orbit:${namespace}`);channelRef.current=channel;
+    const blocked=()=>pending.current||conflictRef.current||namespaceRef.current!==namespace||channelRef.current!==channel;
+
+    const adopt=(row:LocalRecord)=>{
+      if(blocked()||row.localVersion<(recordRef.current?.localVersion??-1))return;
+
+      if(row.localVersion===recordRef.current?.localVersion){
+        if(!row.dirty&&row.cloudVersion>recordRef.current.cloudVersion){
+          recordRef.current=row;setStatus('클라우드 동기화됨');
+        }
+
+        return;
+      }
+
+      recordRef.current=row;setCurrent(row.data);setEpoch(x=>x+1);
+      setStatus(!cloudConfigured?'이 기기에 저장됨':row.dirty?'이 기기에 저장됨, 전송 대기':'클라우드 동기화됨');
+    };
+
     channel.onmessage=async()=>{
-      if(pending.current||conflictRef.current||namespaceRef.current!==namespace){return;}
+      if(blocked())return;
+      const row=await db.workspaces.get(namespace);
 
-      const remote=await db.workspaces.get(namespace);
-
-if(!remote||namespaceRef.current!==namespace||remote.localVersion<=(recordRef.current?.localVersion||0))return;
-      recordRef.current=remote;setCurrent(remote.data);setEpoch(x=>x+1);setStatus(cloudConfigured?'이 기기에 저장됨, 전송 대기':'이 기기에 저장됨');
+      if(row)adopt(row);
     };
 
     const onUnload=(e:BeforeUnloadEvent)=>{if(pending.current||conflictRef.current){e.preventDefault();e.returnValue='';}};
 
     const reconnect=async()=>{
-      if(!cloudConfigured||!cloudId.current||pending.current||syncing.current||conflictRef.current||namespaceRef.current!==namespace)return;
-      await saveQueue.current;
-      const local=await db.workspaces.get(namespace);
-
-if(!local||namespaceRef.current!==namespace)return;
-
-if(local.dirty){void syncNow();
-
-return;}
+      if(!cloudConfigured||blocked()||syncing.current)return;
 
       try{
+        await saveQueue.current;
+        const local=await db.workspaces.get(namespace);
+
+        if(!local||blocked())return;
+        adopt(local);
+
+        if(local.dirty&&cloudId.current){void syncNow();
+
+          return;
+        }
+
         const expectedCloudId=cloudId.current,remote=await fetchCloud();
 
-        if(!remote||remote.id!==expectedCloudId||remote.version<=local.cloudVersion||namespaceRef.current!==namespace)return;
-        await saveQueue.current;
-        let refreshed:LocalRecord|null=null;
-        await db.transaction('rw',db.workspaces,async()=>{
+        if(!remote||blocked()||expectedCloudId&&remote.id!==expectedCloudId)return;
+
+        if(!expectedCloudId){
+          cloudId.current=remote.id;
+          setError(value=>value==='클라우드 연결을 확인하세요.'?'':value);
+
+          if(local.dirty){void syncNow();
+
+            return;
+          }
+
+          setStatus('클라우드 동기화됨');
+        }
+
+        if(remote.version<=local.cloudVersion)return;
+
+        const refreshed=await db.transaction('rw',db.workspaces,async()=>{
           const latest=await db.workspaces.get(namespace);
 
-          if(!latest||latest.dirty||pending.current||conflictRef.current||namespaceRef.current!==namespace||remote.version<=latest.cloudVersion||latest.localVersion!==local.localVersion)return;
-          const next={...latest,data:remote.data,cloudVersion:remote.version,localVersion:latest.localVersion+1};await db.workspaces.put(next);refreshed=next;
+          if(!latest||latest.dirty||latest.pendingRequest||blocked()||remote.version<=latest.cloudVersion||latest.localVersion!==local.localVersion)return;
+          const next={...latest,data:remote.data,cloudVersion:remote.version,localVersion:latest.localVersion+1};
+          await db.workspaces.put(next);
+
+          return next;
         });
 
-        if(refreshed&&namespaceRef.current===namespace){recordRef.current=refreshed;setCurrent(remote.data);setEpoch(x=>x+1);setStatus('클라우드 동기화됨');}
+        if(refreshed&&!blocked()){adopt(refreshed);channel.postMessage({version:refreshed.localVersion});}
       }catch{/* Keep the local recovery copy on network failure. */}
     };
 
@@ -376,7 +514,7 @@ return;}
     let subscription:ReturnType<ReturnType<typeof cloud>['channel']>|null=null;
 
     if(cloudConfigured&&user)subscription=cloud().channel(`workspace:${user}`).on('postgres_changes',{event:'UPDATE',schema:'public',table:'workspaces',filter:`owner_id=eq.${user}`},()=>void reconnect()).subscribe();
-    const syncTimer=setInterval(()=>void syncNow(),12000);
+    const syncTimer=setInterval(()=>void (cloudId.current?syncNow():reconnect()),12000);
 
     return()=>{channel.close();channelRef.current=null;clearInterval(syncTimer);window.removeEventListener('beforeunload',onUnload);window.removeEventListener('online',reconnect);window.removeEventListener('focus',reconnect);window.removeEventListener('offline',offline);
 
@@ -511,15 +649,21 @@ if(all.length>50)await db.revisions.bulkDelete(all.slice(0,all.length-50).map(r=
     update(()=>parsed.data);await flush();setEpoch(x=>x+1);
   }
 
-  async function publish(workId:string,sceneIds:string[]){
-    await flush();
+  async function publish(reviewed:Work,sceneIds:string[]){
+    const workId=reviewed.id;
 
-if(cloudConfigured){await syncNow();const row=await db.workspaces.get(namespace);
+    if(!cloudConfigured)await flush();
+    const row=cloudConfigured?await syncedRecord():null;
+    const snapshot=row?.data??dataRef.current!;
+    const work=snapshot.works.find(w=>w.id===workId);
 
-if(row?.dirty||conflictRef.current)throw new Error('클라우드 저장을 확인한 뒤 게시하세요.');}
+    if(!work||JSON.stringify(work)!==JSON.stringify(reviewed))throw new Error('원고가 바뀌었습니다. 게시 창을 다시 열어 확인하세요.');
+    await checkpoint(namespace,snapshot,'게시 전 원고');
 
-    const work=dataRef.current!.works.find(w=>w.id===workId)!;await checkpoint(namespace,dataRef.current!,'게시 전 원고');
-    const pub=cloudConfigured?await publishCloud(cloudId.current!,workId,sceneIds):{...makePublication(work,sceneIds),libraryPosition:previewPublicationPosition(previewPositions(dataRef.current!),workId)};
+    if(namespaceRef.current!==namespace||conflictRef.current||pending.current||row&&recordRef.current?.localVersion!==row.localVersion)throw new Error('원고가 바뀌었습니다. 다시 확인한 뒤 게시하세요.');
+    const pub=row?await publishCloud(cloudId.current!,workId,sceneIds,row.cloudVersion):{...makePublication(work,sceneIds),libraryPosition:previewPublicationPosition(previewPositions(snapshot),workId)};
+
+    if(namespaceRef.current!==namespace)throw new Error('원고 계정이 바뀌었습니다.');
     update(state=>{const s=cloudConfigured?state:previewPositions(state);
 
 return {...s,works:s.works.map(w=>w.id===workId?{...w,publications:[...w.publications,pub].slice(-100),activePublicationId:pub.id}:w)};});await flush();
@@ -591,6 +735,31 @@ if(result.error)throw result.error;}
     await flush();
 
 return id;
+  }
+
+  async function copyNoteImages(noteId:string,ids:string[],isCurrent:()=>boolean){
+    await flush();
+    const before=dataRef.current!,note=before.notes?.find(n=>n.id===noteId);
+
+    if(!note||namespaceRef.current!==namespace||!isCurrent())throw new Error('붙여넣을 노트를 다시 확인하세요.');
+
+    if(note.assetIds.length+ids.length>200||before.assets.length+ids.length>2000)throw new Error('첨부 개수 제한을 초과했습니다.');
+
+    const copies=ids.map(sourceId=>{
+      const source=before.assets.find(a=>a.id===sourceId&&a.noteId);
+
+      if(!source)throw new Error('원본 노트의 첨부를 찾지 못했습니다.');
+
+      return {sourceId,id:uid(),source};
+    });
+
+    await copyAssetBlobs(copies);
+
+    if(namespaceRef.current!==namespace||conflictRef.current||!isCurrent()||dataRef.current!==before)throw new Error('복사 중 원고가 바뀌었습니다. 다시 붙여넣으세요.');
+    const assets=copies.map(({source,id})=>({...source,id,noteId}));
+    update(state=>({...state,assets:[...state.assets,...assets],notes:state.notes?.map(n=>n.id===noteId?{...n,assetIds:[...n.assetIds,...assets.map(a=>a.id)]}:n)}));
+
+    return new Map(copies.map(c=>[c.sourceId,c.id]));
   }
 
   /** 첨부 사본을 같은 사용자 저장소에 복제한다. 노트→작품 복사와 폴더→새 작품이 함께 쓴다. */
@@ -685,42 +854,49 @@ return prepared.documentIds;
   }
 
   async function resolve(choice:'local'|'remote'){
-    const c=conflictRef.current;
+    const c=conflictRef.current,target=namespaceRef.current;
 
-if(!c)return;
-    const targetNamespace=namespaceRef.current;
+    if(!c)return;
     await saveQueue.current;
-    await checkpoint(targetNamespace,c.local,'충돌 해결 전, 기기 원고');await checkpoint(targetNamespace,c.remote,'충돌 해결 전, 다른 원고');
+    await checkpoint(target,c.local,'충돌 해결 전, 기기 원고');
+    await checkpoint(target,c.remote,'충돌 해결 전, 다른 원고');
 
-    if(choice==='remote'&&c.remoteCloudVersion!==undefined){
-      const remoteData=structuredClone(c.remote);
-      let resolved:LocalRecord|null=null;
+    const result=await db.transaction('rw',db.workspaces,async()=>{
+      const row=await db.workspaces.get(target);
 
-      const step=saveQueue.current.then(()=>db.transaction('rw',db.workspaces,async()=>{
-        const row=await db.workspaces.get(targetNamespace);
+      if(!row||namespaceRef.current!==target||conflictRef.current!==c)throw new Error('원고를 다시 확인하세요.');
 
-        if(!row)throw new Error('기기 원고가 없습니다.');
-        const next:LocalRecord={...row,data:remoteData,cloudVersion:c.remoteCloudVersion!,localVersion:row.localVersion+1,dirty:false,pendingRequest:undefined};
-        await db.workspaces.put(next);resolved=next;
-      }));
+      if(row.localVersion!==c.localVersion||row.cloudVersion!==c.cloudVersion)return {changed:true,row} as const;
 
-      saveQueue.current=step.catch(()=>{});await step;
+      // Choosing the other local tab already means keeping the stored record, including any in-flight request.
+      if(choice==='remote'&&c.remoteCloudVersion===undefined)return {changed:false,row} as const;
 
-      if(resolved&&namespaceRef.current===targetNamespace){recordRef.current=resolved;conflictRef.current=null;setConflict(null);setCurrent(remoteData);setEpoch(x=>x+1);setStatus('클라우드 동기화됨');channelRef.current?.postMessage({changed:true});}
+      const next:LocalRecord={...row,data:choice==='local'?c.local:c.remote,localVersion:row.localVersion+1,
+        cloudVersion:c.remoteCloudVersion??row.cloudVersion,dirty:choice==='local',
+        pendingRequest:c.remoteCloudVersion===undefined?row.pendingRequest:undefined};
 
-      return;
+      await db.workspaces.put(next);
+
+      return {changed:false,row:next} as const;
+    });
+
+    if(namespaceRef.current!==target||conflictRef.current!==c)return;
+    const {row}=result;
+
+    if(result.changed){
+      if(c.remoteCloudVersion!==undefined&&row.cloudVersion===c.cloudVersion){
+        recordRef.current=row;setCurrent(row.data);setEpoch(x=>x+1);
+        showConflict({local:row.data,remote:c.remote,remoteCloudVersion:c.remoteCloudVersion},row);
+      }else showConflict({local:c.local,remote:row.data},row);
+      await checkpoint(target,row.data,'충돌 확인 중, 다른 창의 새 원고');
+      throw new Error('다른 창에서 원고가 바뀌었습니다. 다시 확인하세요.');
     }
 
-    const prep=saveQueue.current.then(()=>db.transaction('rw',db.workspaces,async()=>{
-      const row=await db.workspaces.get(targetNamespace);
+    recordRef.current=row;conflictRef.current=null;setConflict(null);setCurrent(row.data);setEpoch(x=>x+1);
+    channelRef.current?.postMessage({version:row.localVersion});
+    setStatus(!cloudConfigured?'이 기기에 저장됨':row.dirty?'이 기기에 저장됨, 전송 대기':'클라우드 동기화됨');
 
-      if(!row)throw new Error('기기 원고가 없습니다.');
-      const next:LocalRecord={...row,cloudVersion:c.remoteCloudVersion??row.cloudVersion,pendingRequest:undefined};
-      await db.workspaces.put(next);recordRef.current=next;
-    }));
-
-    saveQueue.current=prep.catch(()=>{});await prep;
-    conflictRef.current=null;setConflict(null);update(()=>structuredClone(choice==='local'?c.local:c.remote));await flush();setEpoch(x=>x+1);
+    if(row.dirty)scheduleSync();
   }
 
   async function trashNote(noteId:string){
@@ -803,11 +979,11 @@ return next.works.find(w=>w.id===workId)!.documents[0].id;
       const next={...latest,data:remote.data,cloudVersion:remote.version,localVersion:latest.localVersion+1};await db.workspaces.put(next);refreshed=next;
     });
 
-    if(refreshed&&namespaceRef.current===target){recordRef.current=refreshed;setCurrent(remote.data);setEpoch(value=>value+1);setStatus('클라우드 동기화됨');channelRef.current?.postMessage({changed:true});}
+    if(refreshed&&namespaceRef.current===target&&!pending.current&&!conflictRef.current){recordRef.current=refreshed;setCurrent(remote.data);setEpoch(value=>value+1);setStatus('클라우드 동기화됨');channelRef.current?.postMessage({changed:true});}
   },[setCurrent]);
 
   return <Context.Provider value={{state,namespace,loading,status,error,conflict,user,canUse,epoch,viewKey:id=>`${id}-${epoch}-${joined[id]||0}`,lastExportAt,update,
-    snapshot:async(label)=>{await flush();await checkpoint(namespace,dataRef.current!,label);},revisions:()=>listRevisions(namespace),restore,serverRevisions,restoreServerRevision,exportBackup,importBackup,importDocuments,exportDocuments,captureBookWork,publish,unpublish,addAsset,addNoteAsset,importNotes,createWorkFromFolder,copyNote,trashNote,trashDocument,trashDocumentFolder,trashNoteFolder,trashWork,restoreTrash,purgeTrash,resolve,saveTemplate,applyTemplate,deleteTemplate,
+    snapshot:async(label)=>{await flush();await checkpoint(namespace,dataRef.current!,label);},revisions:()=>listRevisions(namespace),restore,serverRevisions,restoreServerRevision,exportBackup,importBackup,importDocuments,exportDocuments,captureBookWork,publish,unpublish,addAsset,addNoteAsset,copyNoteImages,importNotes,createWorkFromFolder,copyNote,trashNote,trashDocument,trashDocumentFolder,trashNoteFolder,trashWork,restoreTrash,purgeTrash,resolve,saveTemplate,applyTemplate,deleteTemplate,
     libraryPublications,setLibraryOrder,
     login:async(email,password)=>{const {error}=await cloud().auth.signInWithPassword({email,password});
 
@@ -816,5 +992,5 @@ if(error)throw error;},
 
 if(error){const message='서버 로그아웃을 확인하지 못했습니다.';setError(message);throw new Error(message,{cause:error});}
 
-setError('');syncError.current=null;},flush,syncNow,refreshCloud,clearError:()=>setError('')}}>{children}</Context.Provider>;
+setError('');syncError.current=null;},flush,syncedRecord,syncNow,refreshCloud,clearError:()=>setError('')}}>{children}</Context.Provider>;
 }

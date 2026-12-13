@@ -109,8 +109,8 @@ if(!a)return 0;const ids=new Set(notes.map(n=>n.id));
 
 return wikiReferences(a.content).filter(id=>ids.has(id)&&id!==a.id).length+noteBacklinks(notes,a.id).length;},[notes,activeId]);
 
-  const activeNoteId=active?.id,addNoteAsset=s.addNoteAsset;
-  const noteTools=useMemo<NoteTools|undefined>(()=>activeNoteId?{extensions:NOTE_EXTENSIONS,onImage:file=>addNoteAsset(activeNoteId,file)}:undefined,[activeNoteId,addNoteAsset]);
+  const activeNoteId=active?.id,addNoteAsset=s.addNoteAsset,copyNoteImages=s.copyNoteImages;
+  const noteTools=useMemo<NoteTools|undefined>(()=>activeNoteId?{extensions:NOTE_EXTENSIONS,onImage:file=>addNoteAsset(activeNoteId,file),copyImages:(ids,current)=>copyNoteImages(activeNoteId,ids,current)}:undefined,[activeNoteId,addNoteAsset,copyNoteImages]);
 
   if(!s.state)return null;
   const works=s.state.works,allTags=[...new Set(notes.flatMap(n=>n.tags))].sort((a,b)=>a.localeCompare(b));

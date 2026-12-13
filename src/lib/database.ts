@@ -37,3 +37,27 @@ export async function checkpoint(namespace:string,data:Workspace,label:string){
 }
 
 export async function listRevisions(namespace:string){return (await db.revisions.where('namespace').equals(namespace).sortBy('createdAt')).reverse();}
+
+/** Read again under the write lock: a second tab may have saved while the server was responding. */
+export async function openLocal(namespace:string,remote:{data:Workspace;version:number}|null,initial:()=>Workspace){
+  return db.transaction('rw',db.workspaces,async()=>{
+    const latest=await db.workspaces.get(namespace);
+
+    if(!latest){
+      const row:LocalRecord={namespace,data:remote?.data??initial(),localVersion:0,cloudVersion:remote?.version??0,dirty:false,lastExportAt:null};
+      await db.workspaces.add(row);
+
+      return {row,created:true,changed:false};
+    }
+
+    if(!remote||latest.dirty||latest.pendingRequest||latest.cloudVersion>remote.version||
+       (latest.cloudVersion===remote.version&&JSON.stringify(latest.data)===JSON.stringify(remote.data))){
+      return {row:latest,created:false,changed:false};
+    }
+
+    const row={...latest,data:remote.data,cloudVersion:remote.version,localVersion:latest.localVersion+1};
+    await db.workspaces.put(row);
+
+    return {row,created:false,changed:true};
+  });
+}
