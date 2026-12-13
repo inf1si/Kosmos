@@ -259,9 +259,9 @@ export function restoreAgentScope(state:Workspace,before:AgentSnapshot):Workspac
     const current=state.works.find(w=>w.id===before.scope.id);
 
     if(!current||!before.work)throw new Error('작품을 찾지 못했습니다.');
-    const old=before.work;
+    const old=before.work,kept=new Set(old.documents.map(d=>d.id));
 
-    return workspaceSchema.parse({...state,updatedAt:new Date().toISOString(),works:state.works.map(w=>w.id===old.id?{...w,documents:old.documents,navigation:old.navigation}:w)});
+    return workspaceSchema.parse({...state,updatedAt:new Date().toISOString(),works:state.works.map(w=>w.id===old.id?{...w,documents:old.documents,navigation:old.navigation,...w.aiConversations&&{aiConversations:w.aiConversations.filter(c=>kept.has(c.docId)||c.messages.length>0)}}:w)});
   }
 
   const current=notesInSpace(state,before.scope.id),ids=new Set(current.map(n=>n.id)),nav=resolveNoteNavigation(state),sections=new Set(before.navigation!.spaces!.find(s=>s.id===before.scope.id)!.sections.map(s=>s.id));
@@ -326,11 +326,27 @@ export function agentMergeApply(state:Workspace,snapshot:AgentSnapshot,operation
   return applyAgentOperations(state,snapshot.scope,operations);
 }
 
+/** Inspect live workspace state (before captureAgentScope strips chats) so reverting never drops post-apply user data on AI-created items. */
+function createdItemHasProtectedData(state:Workspace,snapshot:AgentSnapshot,operations:readonly AgentOperation[]){
+  const {ids}=agentTouched(snapshot,operations);
+
+  if(snapshot.work){
+    const work=state.works.find(w=>w.id===snapshot.scope.id),old=new Set(snapshot.work.documents.map(d=>d.id));
+
+    return !!work?.documents.some(d=>ids.has(d.id)&&!old.has(d.id)&&(d.customProperties?.length||d.assetIds.length||d.isPublic||d.publicSummary||work.aiConversations?.some(c=>c.docId===d.id&&c.messages.length>0)));
+  }
+
+  const old=new Set(snapshot.notes.map(n=>n.id));
+
+  return !!(state.notes||[]).some(n=>ids.has(n.id)&&!old.has(n.id)&&(n.customProperties?.length||n.assetIds.length||n.linkedWorkIds.length||n.pinned||n.box!=='inbox'||n.aiMessages?.length));
+}
+
 /**
  * Takes back only what a change did when the writer edited other documents after it was applied.
  * The touched documents (and, for a tree change, the tree) must still be exactly as the change left them; returns null otherwise.
  */
 export function agentMergeRevert(state:Workspace,snapshot:AgentSnapshot,operations:readonly AgentOperation[]):Workspace|null{
+  if(createdItemHasProtectedData(state,snapshot,operations))return null;
   const applied=agentOverlay(snapshot,operations),current=captureAgentScope(state,snapshot.scope),{ids,structural}=agentTouched(snapshot,operations);
 
   if(!sameDocuments(ids,applied,current)||(structural&&treeFace(applied)!==treeFace(current)))return null;
@@ -338,14 +354,10 @@ export function agentMergeRevert(state:Workspace,snapshot:AgentSnapshot,operatio
   if(current.work&&snapshot.work){
     const old=new Map(snapshot.work.documents.map(d=>[d.id,d]));
 
-    if(current.work.documents.some(d=>ids.has(d.id)&&!old.has(d.id)&&(d.customProperties?.length||d.assetIds.length||d.isPublic||d.publicSummary)))return null;
-
     return restoreAgentScope(state,{...current,work:{...current.work,documents:current.work.documents.flatMap(d=>!ids.has(d.id)?[d]:old.has(d.id)?[{...old.get(d.id)!,assetIds:d.assetIds,customProperties:d.customProperties,isPublic:d.isPublic,publicSummary:d.publicSummary}]:[]),navigation:structural?snapshot.work.navigation:current.work.navigation}});
   }
 
   const old=new Map(snapshot.notes.map(n=>[n.id,n]));
-
-  if(current.notes.some(n=>ids.has(n.id)&&!old.has(n.id)&&(n.customProperties?.length||n.assetIds.length||n.linkedWorkIds.length||n.pinned||n.aiMessages?.length)))return null;
 
   return restoreAgentScope(state,{...current,notes:current.notes.flatMap(n=>!ids.has(n.id)?[n]:old.has(n.id)?[{...old.get(n.id)!,assetIds:n.assetIds,customProperties:n.customProperties,box:n.box,pinned:n.pinned,linkedWorkIds:n.linkedWorkIds}]:[]),navigation:structural?snapshot.navigation:current.navigation});
 }
@@ -355,6 +367,7 @@ export function agentMergeRevert(state:Workspace,snapshot:AgentSnapshot,operatio
  * On revert, only a scope still equal to the unmerged overlay uses restoreAgentScope; a merged apply always uses agentMergeRevert so unrelated edits survive.
  */
 export async function resolveAgentCommit(state:Workspace,snapshot:AgentSnapshot,operations:readonly AgentOperation[],baseHash:string,revert:boolean):Promise<Workspace|null>{
+  if(revert&&createdItemHasProtectedData(state,snapshot,operations))return null;
   const current=captureAgentScope(state,snapshot.scope);
   const expectedHash=revert?await agentHash(agentOverlay(snapshot,operations)):baseHash;
   const untouched=await agentHash(current)===expectedHash;

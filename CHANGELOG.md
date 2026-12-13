@@ -1,5 +1,11 @@
 # 변경 기록
 
+## 2026-12-13 — AI 되돌리기 대화·아이스박스 보호 및 과거 노트 이미지 복사 보완
+
+- **AI 생성 문서·노트 되돌리기 보호 보완**: [`writing-agent.ts`](src/lib/writing-agent.ts)가 스냅샷으로 지워지기 전 원본 `Workspace`에서 새 노트의 AI 대화(`aiMessages`)·아이스박스(`box`) 이동과 새 작품 문서의 AI 대화(`aiConversations`)를 검사해 되돌리기 시 유실이나 스키마 오류가 나지 않게 막았다. 빈 `aiConversations` 껍데기만 있는 문서는 되돌리기 시 정리한다. [작업 대화](docs/writing-agent.md).
+- **과거 타 노트 붙여넣기 이미지 보존 경로 보완**: [`personal-notes.ts`](src/lib/personal-notes.ts)의 작품으로 가져오기(`prepareNoteCopy`), 폴더로 새 작품 만들기(`prepareFolderWork`), 구형 백업 병합(`preserveNotes`)도 `noteAttachmentIds`로 과거 타 노트 참조 이미지를 보존·복제하게 했다. [개인 노트](docs/personal-notes.md).
+- **노트 이미지 붙여넣기 DOM 예외 예방**: [`note-image-paste.ts`](src/lib/note-image-paste.ts)의 `view.posAtDOM` 호출에 `try/catch`를 더해 매핑되지 않은 DOM에서 `RangeError`가 발생해도 ProseMirror 선택으로 폴백하고 복제 경로를 유지한다.
+
 ## 2026-12-13 — 집필실 저장과 게시 점검
 
 - 새 탭에서 받은 원고를 다른 탭에 알린다. 충돌을 확인하는 동안 새로 저장된 원고는 이력에 남기고 다시 선택을 받는다.

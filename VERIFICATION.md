@@ -1,5 +1,16 @@
 # 구현 검증
 
+## 2026-12-13 — AI 되돌리기 대화·아이스박스 보호 및 과거 노트 이미지 복사 보완
+
+- 기준 main `bb06c2a` (PR #158 병합 뒤).
+- **신규 회귀 테스트 ([`tests/studio-integrity.test.ts`](tests/studio-integrity.test.ts)) 4건 (Red → Green 확인)**:
+  - AI가 새로 만든 노트에 `aiMessages` 추가 또는 `box: 'icebox'` 이동 후 `resolveAgentCommit`·`agentMergeRevert` 되돌리기 시 모두 `null` 반환 확인(수정 전 노트·대화 삭제 실패 → 수정 후 통과).
+  - AI가 새로 만든 작품 문서에 `aiConversations` 메시지 추가 후 되돌리기 시 ZodError 대신 `null` 반환, 빈 대화 껍데기(`messages: []`)만 있을 때는 정상 되돌리기 및 스키마 통과 확인.
+  - 원본 노트를 영구 삭제한 과거 타 노트 붙여넣기 이미지에 대해 `prepareNoteCopy`, `prepareFolderWork`, `preserveNotes` 모두 첨부 복사·메타 보존 및 `workspaceSchema.parse` 통과 확인.
+  - `pasteNoteImages`에서 `view.posAtDOM`이 `RangeError`를 던지는 모의 `NotePasteView`에서도 `true`를 반환하고 ProseMirror 선택으로 폴백해 복제 ID로 삽입 확인.
+- **전체 정적·단위·빌드 검사**: `pnpm test` 387/387 통과, `pnpm lint` (344개 파일·19개 규칙, 경고 0·오류 0), `pnpm typecheck` 통과, Google Fonts 모의 응답 프로덕션 빌드(`pnpm build`) 통과.
+- **미확인**: 운영 Supabase·Vercel 환경, 실제 브라우저 수동 조작, GitHub Actions CI.
+
 ## 2026-12-13 — 집필실 저장과 게시 점검
 
 - 기준은 PR #156과 #157을 포함한 main `df04ab7`이다. 로컬 Node 24와 Chromium, 합성 원고와 모의 Supabase 응답을 사용했다. 새 운영 백업, 실제 원고 수정, 운영 게시, DB 적용은 하지 않았다.
