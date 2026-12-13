@@ -1,5 +1,7 @@
 # 구현 상태와 확인 범위
 
+2026-12-13 **백업 복원 중 다른 탭 편집 보호** — `importBackup`이 ZIP 읽기(`readBackup`) 전에 기준 버전을 고정하고, 복원 전 체크포인트·첨부·가져온 이력·작업공간 저장을 `db.workspaces` 포함 단일 트랜잭션으로 묶어 복원 중 다른 탭 변경을 보존하고 실패 시 기존 복구 이력 50건도 유지하게 했다(`restore`·`restoreServerRevision`도 동일 보강). 로컬 단위·정적·빌드와 합성 Supabase 두 탭 Chromium 검사(`studio-integrity.mjs`)를 확인했고 운영 환경과 실제 브라우저 수동 조작은 미확인이다. [백업과 복구](backup-restore.md)·[검증](../VERIFICATION.md).
+
 2026-12-13 **복원 전 병합 한도 검증·노트 복사 한도 안내** — 구형 ZIP 백업과 로컬·서버 이력 복원이 첨부 업로드·기기 저장 전에 보존 병합 결과를 `workspaceSchema`와 첨부 2,000개 한도로 먼저 검증하게 했고, 노트를 작품으로 복사·폴더로 새 작품 만들기에서 문서당 200개·전체 2,000개 초과 시 원시 `ZodError` 대신 한국어 안내를 띄우게 했다. 로컬 단위·정적·빌드 검사만 확인했고 운영 환경과 실제 브라우저 복원 화면은 미확인이다. [백업과 복구](backup-restore.md)·[개인 노트](personal-notes.md)·[검증](../VERIFICATION.md).
 
 2026-12-13 **AI 되돌리기·과거 노트 이미지 후속 수정** — AI가 새로 만든 노트의 AI 대화(`aiMessages`)·아이스박스(`box`) 이동과 새 작품 문서의 AI 대화(`aiConversations`)를 되돌리기에서 보호하고, 과거 타 노트 붙여넣기 이미지를 작품 복사·폴더→새 작품·구형 백업 병합에서도 보존하며, `pasteNoteImages`의 `view.posAtDOM` 예외 폴백을 더했다. 로컬 단위·정적·빌드 검사만 확인했고 운영 환경과 실제 브라우저 수동 조작은 미확인이다. [작업 대화](writing-agent.md)·[개인 노트](personal-notes.md)·[검증](../VERIFICATION.md).

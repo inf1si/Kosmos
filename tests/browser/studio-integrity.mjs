@@ -17,7 +17,7 @@ const base = process.env.KOSMOS_TEST_BASE_URL || 'http://127.0.0.1:3210';
 
 const browser = await chromium.launch({ executablePath: process.env.KOSMOS_CHROMIUM_PATH || undefined, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 
-const cases=['table','tabs','resolve','retry','fetch','cached','backup','publish','publish-refresh','image'];
+const cases=['table','tabs','resolve','retry','fetch','cached','backup','backup-tab-race','publish','publish-refresh','image'];
 
 try{
   if(process.argv[2])assert(cases.includes(process.argv[2]));
@@ -208,6 +208,114 @@ async function run(scenario){
     await page.locator('.backup-explanation').getByText(/저장되지 않은 변경/).waitFor();assert.equal(backups,0);
     refuseSave=false;await button.click();await page.locator('.backup-explanation').getByText(/마지막 정상 백업/).waitFor();
     assert.equal(backups,1);assert.match(body(remote),/백업 대상/);
+  }else if(scenario==='backup-tab-race'){
+    await open();
+    const second=await context.newPage();
+    await open(second,note.id);
+    const legacy=structuredClone(remote);
+    delete legacy.notes;delete legacy.noteNavigation;
+    legacy.works[0].documents[0].content=fromText('구형 백업 원고');
+    const workId=legacy.works[0].id;
+    const extraAssets=Array.from({length:3},(_,i)=>({id:uid(),workId,name:`legacy-${i}.png`,type:'image/png',size:image.length}));
+    legacy.assets=extraAssets;
+    const legacyZip=await createBackupArchive(legacy,[],extraAssets.map(a=>({id:a.id,blob:new Blob([image],{type:'image/png'})})));
+    const zipBuffer=Buffer.from(await legacyZip.blob.arrayBuffer());
+
+    // Pre-fill 50 local revisions so an aborted restore must not trim the oldest revision.
+    const oldestId=uid();
+    await page.evaluate(({oldest,snapshot})=>new Promise((resolve,reject)=>{
+      const req=indexedDB.open('orbit-novel-studio-v1');
+      req.onsuccess=()=>{
+        const db=req.result,tx=db.transaction(['workspaces','revisions'],'readwrite');
+        const ws=tx.objectStore('workspaces').getAll();
+        ws.onsuccess=()=>{
+          const ns=ws.result[0].namespace,revs=tx.objectStore('revisions');
+          revs.clear();
+          const baseTime=Date.parse('2026-01-01T00:00:00.000Z');
+
+          for(let i=0;i<50;i++){
+            revs.put({id:i===0?oldest:crypto.randomUUID(),namespace:ns,createdAt:new Date(baseTime+i*1000).toISOString(),label:i===0?'가장 오래된 이력':`기존 이력 ${i}`,data:snapshot});
+          }
+        };
+
+        tx.oncomplete=()=>{db.close();resolve();};
+
+        tx.onerror=()=>reject(tx.error);
+      };
+    }),{oldest:oldestId,snapshot:remote});
+
+    await modal('backup');
+    await page.getByLabel('백업 ZIP 파일').setInputFiles({name:'legacy-backup.zip',mimeType:'application/zip',buffer:zipBuffer});
+    await page.getByText('파일의 무결성을 확인했습니다.').waitFor();
+
+    // 1) Concurrent note created in Tab B while Tab A is inside readBackup(file).
+    let releaseRead;
+    const readPaused=new Promise(resolve=>{releaseRead=resolve;});
+    await page.exposeFunction('__pauseBackupRead',()=>readPaused);
+    await page.evaluate(()=>{
+      let paused=false;
+      const original=Blob.prototype.arrayBuffer;
+      Blob.prototype.arrayBuffer=function(){
+        const result=original.call(this);
+
+        if(!paused&&this instanceof File&&this.name==='legacy-backup.zip'){
+          paused=true;
+
+          return window.__pauseBackupRead().then(()=>result);
+        }
+
+        return result;
+      };
+    });
+
+    await page.getByRole('button',{name:'백업 복원',exact:true}).click();
+    await second.locator('.notes-tools').getByRole('button',{name:'새 노트'}).click();
+    const noteEditor=second.locator('.notes-workspace .manuscript');
+    await noteEditor.waitFor();
+    await noteEditor.click();
+    await second.keyboard.insertText('ZIP 읽기 중 새 노트');
+    await second.waitForFunction(()=>document.body.textContent.includes('전송 대기'));
+    releaseRead();
+    await page.getByRole('dialog').getByText(/복원하는 동안 원고가 바뀌었습니다/).waitFor();
+    assert(((await stored()).data.notes||[]).some(n=>plainText(n.content).includes('ZIP 읽기 중 새 노트')));
+    const revsAfterReadAbort=await read('revisions');
+    assert.equal(revsAfterReadAbort.length,50);
+    assert(revsAfterReadAbort.some(r=>r.id===oldestId));
+
+    // 2) Concurrent note created in Tab B while Tab A is checking backup assets on Storage.
+    let releaseUpload;
+    let pausedUpload=false;
+    const uploadPaused=new Promise(resolve=>{releaseUpload=resolve;});
+    await context.route('**/storage/**',async route=>{
+      if(!pausedUpload&&route.request().method()!=='POST'){
+        pausedUpload=true;
+        await uploadPaused;
+      }
+
+      await route.fulfill({body:image,contentType:'image/png'});
+    });
+
+    await page.getByRole('button',{name:'백업 복원',exact:true}).click();
+    await second.locator('.notes-tools').getByRole('button',{name:'새 노트'}).click();
+    await noteEditor.waitFor();
+    await noteEditor.click();
+    await second.keyboard.insertText('업로드 중 새 노트');
+    await second.waitForFunction(()=>document.body.textContent.includes('전송 대기'));
+    releaseUpload();
+    await page.getByRole('dialog').getByText(/복원하는 동안 원고가 바뀌었습니다/).waitFor();
+    assert(((await stored()).data.notes||[]).some(n=>plainText(n.content).includes('업로드 중 새 노트')));
+    const revsAfterUploadAbort=await read('revisions');
+    assert.equal(revsAfterUploadAbort.length,50);
+    assert(revsAfterUploadAbort.some(r=>r.id===oldestId));
+
+    // 3) Retrying restore now succeeds and preserves both concurrent notes alongside the restored legacy work.
+    await page.getByRole('button',{name:'백업 복원',exact:true}).click();
+    await page.getByText('원고와 첨부를 복원했습니다.').waitFor();
+    await synced();
+    assert((remote.notes||[]).some(n=>plainText(n.content).includes('ZIP 읽기 중 새 노트')));
+    assert((remote.notes||[]).some(n=>plainText(n.content).includes('업로드 중 새 노트')));
+    assert.match(body(remote),/구형 백업 원고/);
+    assert((await read('revisions')).some(r=>r.label==='백업 복원 전 원고'));
   }else if(scenario==='publish'||scenario==='publish-refresh'){
     remote.works[0].documents[0].content=fromText('게시하려는 초안');remote.works[0].documents[0].summary='';
     await open();await modal('publish');await page.locator('.publish-scene').getByText('게시하려는 초안').waitFor();

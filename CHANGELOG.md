@@ -1,5 +1,9 @@
 # 변경 기록
 
+## 2026-12-13 — 백업 복원 중 다른 탭 편집 보호
+
+- **복원 중 동시 탭 변경 유실 및 실패 시 이력 삭제 수정**: [`studio-provider.tsx`](src/components/studio-provider.tsx)의 `importBackup`이 `readBackup(file)` 전에 기준 버전(`before`·`beforeVersion`)을 먼저 고정하고, 복원 전 체크포인트·첨부·가져온 이력·작업공간 저장을 `db.workspaces` 포함 단일 IndexedDB 트랜잭션으로 묶어 복원 도중 다른 탭 변경 시 기존 복구 이력(50건)까지 단 1건도 손상 없이 롤백하게 했다(`restore`·`restoreServerRevision`도 동일하게 단일 트랜잭션·사전 버전 검사로 보강). [백업과 복구](docs/backup-restore.md).
+
 ## 2026-12-13 — 복원 전 병합 한도 검증 및 노트 복사 첨부 한도 안내
 
 - **복원 전 병합 스키마 검증**: [`workspace-merge.ts`](src/lib/workspace-merge.ts)로 작업 공간 보존 병합(`applyWorkspaceEdit`)과 복원 사전 검증(`prepareRestoredWorkspace`)을 분리해 [`studio-provider.tsx`](src/components/studio-provider.tsx)의 ZIP 백업 복원(`importBackup`)·로컬/서버 이력 복원(`restore`)이 첨부 업로드와 기기 저장 전에 최종 병합 결과(첨부 2,000개 한도 포함)를 검증하게 했다. 한도를 넘으면 현재 원고와 첨부를 유지한 채 복원을 중단한다. [백업과 복구](docs/backup-restore.md).
