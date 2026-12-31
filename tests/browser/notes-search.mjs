@@ -67,6 +67,24 @@ return route.abort();}
   assert.equal(await sidebar.locator('input').count(),0,'notes uses the studio search dialog, without a second sidebar search');
   assert.equal(await sidebar.getByRole('listbox').count(),0,'sidebar stays a navigation list');
   const view=sidebar.getByRole('group',{name:'노트 목록 보기'}),cards=()=>sidebar.locator('.notes-list .reference-card');
+  const boxes=sidebar.getByRole('group',{name:'노트 보기',exact:true});
+  const row=id=>sidebar.locator(`[data-navigation-row="${id}"]`);
+  const grip=id=>row(id).locator('button[title="위치 이동"]');
+  const titleOffset=id=>row(id).evaluate(el=>el.querySelector('.tree-label').getBoundingClientRect().x-el.getBoundingClientRect().x);
+  const offset=await titleOffset(exact.id);
+  assert(await grip(exact.id).isEnabled());
+
+  for(const [name,id] of [[/^수집함/,exact.id],[/^아이스박스/,ice.id]]){
+   await boxes.getByRole('button',{name}).click();
+   await row(id).hover();
+   assert(await grip(id).isDisabled());
+   assert(await grip(id).isHidden(),'a locked drag handle stays hidden on hover');
+   assert.equal(await titleOffset(id),offset);
+  }
+
+  await boxes.getByRole('button',{name:/^전체/}).click();
+  await row(exact.id).hover();
+  await until(page,()=>grip(exact.id).evaluate(el=>!el.disabled&&getComputedStyle(el).opacity==='1'&&getComputedStyle(el).visibility==='visible'),'all notes restores the drag handle');
   await view.getByRole('button',{name:'최근 수정순',exact:true}).click();assert.equal(await cards().count(),59);
   await sidebar.getByRole('button',{name:'노트 필터',exact:true}).click();const filter=page.getByRole('dialog',{name:'노트 필터',exact:true});
   await chooseOption(filter.getByRole('combobox',{name:'태그로 노트 찾기',exact:true}),'조사');await until(page,()=>cards().count().then(count=>count===1),'tag filters navigation');
